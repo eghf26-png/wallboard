@@ -19,7 +19,7 @@
   header .clock{font-size:calc(46px*var(--s));font-weight:600;letter-spacing:.5px;line-height:1}
   header .date{font-size:calc(20px*var(--s));color:var(--muted);margin-top:calc(6px*var(--s))}
   header .right{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
-  header .logo{height:calc(58px*var(--s));max-width:42vw;object-fit:contain;display:block;margin-bottom:calc(6px*var(--s))}
+  header .logo{height:calc(70px*var(--s));max-width:42vw;object-fit:contain;display:block;margin-bottom:calc(8px*var(--s))}
   header .who{font-size:calc(16px*var(--s));color:var(--muted)}
   .cols{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0}
   .col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
@@ -69,7 +69,7 @@
   <div class="app hidden" id="app">
     <header>
       <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
-      <div class="right"><img class="logo" id="logo" src="logo.png" alt="" onerror="this.style.display='none'"><div class="who" id="who"></div></div>
+      <div class="right"><img class="logo" id="logo" src="eghf-white.png" alt="EGHF Ltd" onerror="this.style.display='none'"><div class="who" id="who"></div></div>
     </header>
     <div class="cols">
       <section class="col"><h2><span class="dot" style="background:var(--accent)"></span>To Do</h2><div class="scroll" id="tasks"><div class="empty">Loading…</div></div></section>

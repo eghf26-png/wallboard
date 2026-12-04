@@ -1,0 +1,30 @@
+// Home Board configuration (W James livery).
+// Microsoft IDs are the same app registration as the office board — not secrets
+// (browser PKCE sign-in). The home board only READS the calendar; new
+// appointments are created server-side via the Make webhook below.
+window.HOME_CONFIG = {
+  clientId: "64d895e8-19e5-4ce3-9310-bf53ff78793f",
+  tenantId: "765842c8-2727-46b3-a91b-4e67225d83f0",
+  timezone: "GMT Standard Time",
+
+  // Where "home" is, for the road times (109 St Pancras, Chichester).
+  home: { name: "Home", lat: 50.8375, lon: -0.7699 },
+
+  // Weather panels, left to right.
+  weather: [
+    { name: "Chichester",     lat: 50.8363, lon: -0.7792 },
+    { name: "Lee-on-Solent",  lat: 50.8139, lon: -1.1863 },
+    { name: "Old Buckenham",  lat: 52.5074, lon:  1.0375 }
+  ],
+
+  // Road times from home to each of these.
+  travel: [
+    { name: "Solent Airport",  lat: 50.8139, lon: -1.1863 },
+    { name: "Old Buckenham",   lat: 52.5074, lon:  1.0375 },
+    { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460 }
+  ],
+
+  // Make.com webhook that takes an audio note and creates the Outlook event.
+  // Left blank until the Make scenario is built; the button stays dormant until then.
+  webhookUrl: ""
+};

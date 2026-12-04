@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>W James — Home Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* --s is the master size dial (1 = original). Change this one number to rescale. */
+  :root{
+    --s:1;
+    --malvern-blue:#cde8f4;--slate:#575756;--ink:#2b2a29;--deep-blue:#2f5d73;
+    --muted:#6e6d6a;--paper:#f7f4ec;--cream:#fcfaf3;--rule:#d9d4c8;
+    --text:"Libre Caslon Text","Big Caslon","Adobe Caslon Pro",serif;
+    --display:"Libre Caslon Display","Libre Caslon Text",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--slate);font-family:var(--text);overflow:hidden}
+  .app{display:flex;flex-direction:column;height:100vh}
+  .hidden{display:none!important}
+
+  /* Top band — Malvern blue, slate letterspaced caps */
+  .topband{background:var(--malvern-blue);color:var(--slate);
+    font-size:calc(14px*var(--s));letter-spacing:.14em;text-transform:uppercase;
+    padding:calc(8px*var(--s)) calc(30px*var(--s));text-align:center}
+
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:calc(22px*var(--s)) calc(34px*var(--s)) calc(14px*var(--s))}
+  header .wordmark{height:calc(54px*var(--s));width:auto;display:block}
+  header .now{text-align:right}
+  header .clock{font-family:var(--display);color:var(--ink);font-size:calc(56px*var(--s));line-height:1}
+  header .date{font-style:italic;color:var(--muted);font-size:calc(19px*var(--s));margin-top:calc(4px*var(--s))}
+
+  .rule{height:1px;background:var(--rule);margin:0 calc(34px*var(--s))}
+
+  /* Weather — three places */
+  .weather{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(1px*var(--s));
+    background:var(--rule);margin:calc(16px*var(--s)) calc(34px*var(--s)) calc(4px*var(--s))}
+  .wx{background:var(--paper);padding:calc(14px*var(--s)) calc(10px*var(--s));text-align:center}
+  .wx .place{font-style:italic;font-size:calc(18px*var(--s));color:var(--ink)}
+  .wx .ico{height:calc(44px*var(--s));margin:calc(8px*var(--s)) 0 calc(4px*var(--s))}
+  .wx .ico svg{width:calc(44px*var(--s));height:calc(44px*var(--s));display:inline-block}
+  .wx .temp{font-family:var(--display);font-size:calc(38px*var(--s));color:var(--ink);line-height:1}
+  .wx .cond{font-size:calc(15px*var(--s));color:var(--slate);margin-top:calc(2px*var(--s))}
+  .wx .hilo{font-size:calc(13px*var(--s));color:var(--muted);margin-top:calc(2px*var(--s))}
+
+  /* Travel */
+  .section-h{font-family:var(--text);font-weight:700;font-size:calc(19px*var(--s));color:var(--ink);
+    text-transform:uppercase;letter-spacing:.1em;padding:calc(16px*var(--s)) calc(34px*var(--s)) calc(6px*var(--s))}
+  .travel{padding:0 calc(34px*var(--s)) calc(6px*var(--s))}
+  .trow{display:flex;align-items:baseline;justify-content:space-between;
+    padding:calc(9px*var(--s)) 0;border-bottom:1px solid var(--rule)}
+  .trow .dest{text-transform:uppercase;letter-spacing:.12em;font-size:calc(15px*var(--s));color:var(--slate)}
+  .trow .fig{font-size:calc(19px*var(--s));color:var(--ink);white-space:nowrap}
+  .trow .fig .mins{color:var(--deep-blue)}
+  .trow .fig .dot{color:var(--muted);margin:0 calc(8px*var(--s))}
+
+  /* Diary / calendar */
+  .diary-wrap{flex:1;min-height:0;display:flex;flex-direction:column}
+  .scroll{overflow-y:auto;overflow-x:hidden;flex:1;padding:0 calc(34px*var(--s)) calc(10px*var(--s));
+    -webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{width:9px}
+  .scroll::-webkit-scrollbar-thumb{background:var(--rule);border-radius:9px}
+  .day-head{font-style:italic;font-size:calc(17px*var(--s));color:var(--deep-blue);
+    padding:calc(12px*var(--s)) 0 calc(4px*var(--s))}
+  .day-head.today{color:var(--ink);font-style:normal;font-weight:700;letter-spacing:.04em}
+  .event{display:flex;padding:calc(10px*var(--s)) 0;border-bottom:1px solid var(--rule)}
+  .ev-time{flex:0 0 auto;width:calc(74px*var(--s));color:var(--deep-blue);font-size:calc(17px*var(--s));
+    line-height:1.3;margin-right:calc(14px*var(--s))}
+  .ev-time .all{color:var(--muted);font-style:italic}
+  .ev-body{min-width:0}
+  .ev-title{font-size:calc(20px*var(--s));color:var(--ink);line-height:1.25}
+  .ev-loc{font-size:calc(15px*var(--s));color:var(--muted);margin-top:calc(2px*var(--s))}
+  .empty{color:var(--muted);font-style:italic;padding:calc(20px*var(--s)) 0}
+  .err{color:#9a3b32;font-size:calc(14px*var(--s));padding:calc(10px*var(--s)) 0;white-space:pre-wrap}
+
+  /* Add appointment button */
+  .addbar{padding:calc(12px*var(--s)) calc(34px*var(--s)) calc(16px*var(--s))}
+  .addbtn{display:flex;align-items:center;justify-content:center;gap:calc(12px*var(--s));
+    width:100%;font-family:var(--text);font-size:calc(22px*var(--s));color:var(--cream);
+    background:var(--deep-blue);border:none;border-radius:2px;
+    padding:calc(18px*var(--s)) calc(20px*var(--s));cursor:pointer}
+  .addbtn:disabled{opacity:.5}
+  .addbtn.live{background:#8a3b32}
+  .addbtn.busy{background:var(--slate)}
+  .addbtn svg{width:calc(26px*var(--s));height:calc(26px*var(--s))}
+  .addnote{text-align:center;color:var(--muted);font-style:italic;font-size:calc(15px*var(--s));
+    min-height:calc(20px*var(--s));margin-top:calc(8px*var(--s))}
+
+  /* Malvern Hills footer band */
+  .hills{display:block;width:100%;height:auto}
+
+  /* Sign-in overlay */
+  .overlay{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:calc(22px*var(--s));z-index:50;padding:24px;text-align:center}
+  .overlay img{height:70px}
+  .overlay p{color:var(--muted);font-style:italic;max-width:520px;font-size:19px;margin:0}
+  .overlay .btn{font-family:var(--text);font-size:20px;color:var(--cream);background:var(--deep-blue);
+    border:none;border-radius:2px;padding:16px 34px;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="app hidden" id="app">
+    <div class="topband" id="topband">W. JAMES ‡ ESTABLISHED 1889</div>
+    <header>
+      <img class="wordmark" src="wordmark.svg" alt="W. James">
+      <div class="now"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+    </header>
+    <div class="rule"></div>
+
+    <div class="weather" id="weather"></div>
+
+    <div class="section-h">By road from home</div>
+    <div class="travel" id="travel"></div>
+
+    <div class="diary-wrap">
+      <div class="section-h">Diary</div>
+      <div class="scroll" id="diary"><div class="empty">Loading…</div></div>
+    </div>
+
+    <div class="addbar">
+      <button class="addbtn" id="addbtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+        <span id="addlabel">Add an appointment</span>
+      </button>
+      <div class="addnote" id="addnote"></div>
+    </div>
+
+    <img class="hills" src="malvern-hills.svg" alt="">
+  </div>
+
+  <div class="overlay" id="signin">
+    <img src="wordmark.svg" alt="W. James">
+    <p id="si-msg">Sign in with your Microsoft 365 account to show the diary.</p>
+    <button class="btn" id="si-btn">Sign in</button>
+  </div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  "use strict";
+  var CFG = window.HOME_CONFIG || {};
+  var clientId = CFG.clientId || "";
+  var tenantId = CFG.tenantId || "common";
+  var tz = CFG.timezone || "GMT Standard Time";
+  var authority = "https://login.microsoftonline.com/" + tenantId;
+  var redirectUri = window.location.origin + window.location.pathname;
+  var SCOPES = ["openid","profile","offline_access","User.Read","Calendars.Read"];
+  var GRAPH = "https://graph.microsoft.com/v1.0";
+  var TOK = "hb_tok_v1";
+
+  function el(id){return document.getElementById(id);}
+  function pad(n){return (n<10?"0":"")+n;}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+
+  // ---------- Clock ----------
+  function tick(){var d=new Date();
+    el("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+    el("date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  }
+  setInterval(tick,1000); tick();
+
+  // ---------- Weather (Open-Meteo, keyless) ----------
+  var WX = {
+    0:["Clear","sun"],1:["Mainly clear","sun"],2:["Partly cloudy","part"],3:["Overcast","cloud"],
+    45:["Fog","fog"],48:["Fog","fog"],
+    51:["Light drizzle","rain"],53:["Drizzle","rain"],55:["Drizzle","rain"],56:["Freezing drizzle","rain"],57:["Freezing drizzle","rain"],
+    61:["Light rain","rain"],63:["Rain","rain"],65:["Heavy rain","rain"],66:["Freezing rain","rain"],67:["Freezing rain","rain"],
+    71:["Light snow","snow"],73:["Snow","snow"],75:["Heavy snow","snow"],77:["Snow grains","snow"],
+    80:["Showers","rain"],81:["Showers","rain"],82:["Heavy showers","rain"],85:["Snow showers","snow"],86:["Snow showers","snow"],
+    95:["Thunderstorm","storm"],96:["Thunderstorm","storm"],99:["Thunderstorm","storm"]
+  };
+  function icon(kind){
+    var S='<svg viewBox="0 0 48 48" fill="none" stroke="#575756" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+    var E='</svg>';
+    if(kind==="sun") return S+'<circle cx="24" cy="24" r="9"/><path d="M24 4v5M24 39v5M4 24h5M39 24h5M9 9l3.5 3.5M35.5 35.5L39 39M39 9l-3.5 3.5M12.5 35.5L9 39"/>'+E;
+    if(kind==="part") return S+'<circle cx="17" cy="17" r="6"/><path d="M17 5v3M5 17h3M8 8l2 2"/><path d="M34 40H16a7 7 0 0 1-1-13.9A9 9 0 0 1 33 27a6.5 6.5 0 0 1 1 13z"/>'+E;
+    if(kind==="cloud") return S+'<path d="M34 38H15a8 8 0 0 1-1-15.9A10 10 0 0 1 33 23a7 7 0 0 1 1 15z"/>'+E;
+    if(kind==="rain") return S+'<path d="M33 30H16a7.5 7.5 0 0 1-1-14.9A9.5 9.5 0 0 1 32.5 21 6.5 6.5 0 0 1 33 30z"/><path d="M17 35l-2 5M25 35l-2 5M33 35l-2 5"/>'+E;
+    if(kind==="snow") return S+'<path d="M33 30H16a7.5 7.5 0 0 1-1-14.9A9.5 9.5 0 0 1 32.5 21 6.5 6.5 0 0 1 33 30z"/><path d="M18 37h.01M25 40h.01M32 37h.01"/>'+E;
+    if(kind==="fog") return S+'<path d="M33 24H16a7.5 7.5 0 0 1-1-14.9A9.5 9.5 0 0 1 32.5 15 6.5 6.5 0 0 1 33 24z"/><path d="M12 32h24M14 38h20"/>'+E;
+    if(kind==="storm") return S+'<path d="M33 26H16a7.5 7.5 0 0 1-1-14.9A9.5 9.5 0 0 1 32.5 17 6.5 6.5 0 0 1 33 26z"/><path d="M24 28l-4 7h5l-4 7"/>'+E;
+    return S+E;
+  }
+  function loadWeather(){
+    var places = CFG.weather || [];
+    var box = el("weather");
+    box.innerHTML = places.map(function(p,i){
+      return '<div class="wx" id="wx'+i+'"><div class="place">'+esc(p.name)+'</div>'+
+        '<div class="ico">'+icon("cloud")+'</div><div class="temp">—</div>'+
+        '<div class="cond">…</div><div class="hilo"></div></div>';
+    }).join("");
+    places.forEach(function(p,i){
+      var url="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
+        "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min"+
+        "&timezone=Europe%2FLondon&forecast_days=1";
+      fetch(url).then(function(r){return r.json();}).then(function(d){
+        var cur=d.current||{}, day=d.daily||{};
+        var code=cur.weather_code; var info=WX[code]||["—","cloud"];
+        var node=el("wx"+i); if(!node) return;
+        node.querySelector(".ico").innerHTML=icon(info[1]);
+        node.querySelector(".temp").textContent=Math.round(cur.temperature_2m)+"°";
+        node.querySelector(".cond").textContent=info[0];
+        if(day.temperature_2m_max){
+          node.querySelector(".hilo").textContent=Math.round(day.temperature_2m_max[0])+"° / "+Math.round(day.temperature_2m_min[0])+"°";
+        }
+      }).catch(function(){});
+    });
+  }
+
+  // ---------- Travel (OSRM, keyless; typical driving time, not live traffic) ----------
+  function fmtMiles(m){var mi=m/1609.34; return (mi<10? mi.toFixed(1): Math.round(mi))+" mi";}
+  function fmtDur(s){var m=Math.round(s/60); if(m<60) return m+" min"; var h=Math.floor(m/60); return h+" hr "+(m%60)+" min";}
+  function loadTravel(){
+    var home=CFG.home, dests=CFG.travel||[];
+    var box=el("travel");
+    box.innerHTML = dests.map(function(dd,i){
+      return '<div class="trow"><span class="dest">'+esc(dd.name)+'</span>'+
+        '<span class="fig" id="tv'+i+'">…</span></div>';
+    }).join("");
+    dests.forEach(function(dd,i){
+      var url="https://router.project-osrm.org/route/v1/driving/"+home.lon+","+home.lat+";"+dd.lon+","+dd.lat+"?overview=false";
+      fetch(url).then(function(r){return r.json();}).then(function(d){
+        var node=el("tv"+i); if(!node) return;
+        if(d && d.routes && d.routes[0]){
+          var rt=d.routes[0];
+          node.innerHTML=fmtMiles(rt.distance)+'<span class="dot">‡</span><span class="mins">'+fmtDur(rt.duration)+'</span>';
+        } else { node.textContent="—"; }
+      }).catch(function(){var node=el("tv"+i); if(node) node.textContent="—";});
+    });
+  }
+
+  // ---------- Microsoft sign-in (PKCE, works on old WebView) ----------
+  function b64url(bytes){var s="";for(var i=0;i<bytes.length;i++){s+=String.fromCharCode(bytes[i]);}return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+  function randStr(){var a=new Uint8Array(32);crypto.getRandomValues(a);return b64url(a);}
+  function sha256b64(str){var data=new TextEncoder().encode(str);return crypto.subtle.digest("SHA-256",data).then(function(buf){return b64url(new Uint8Array(buf));});}
+  function store(n,v){try{localStorage.setItem(n,v);}catch(e){}}
+  function read(n){try{return localStorage.getItem(n);}catch(e){return null;}}
+  function getTok(){try{return JSON.parse(read(TOK)||"{}");}catch(e){return {};}}
+  function saveTok(t){var cur=getTok();var exp=Date.now()+((t.expires_in?t.expires_in:3600)-120)*1000;
+    store(TOK,JSON.stringify({a:t.access_token,r:t.refresh_token||cur.r,exp:exp}));}
+
+  function login(){
+    var v=randStr(), st=randStr(); store("hb_verifier",v); store("hb_state",st);
+    sha256b64(v).then(function(ch){
+      var p="client_id="+encodeURIComponent(clientId)+"&response_type=code&redirect_uri="+encodeURIComponent(redirectUri)+
+        "&response_mode=query&scope="+encodeURIComponent(SCOPES.join(" "))+"&state="+encodeURIComponent(st)+
+        "&code_challenge="+encodeURIComponent(ch)+"&code_challenge_method=S256&prompt=select_account";
+      window.location.href=authority+"/oauth2/v2.0/authorize?"+p;
+    });
+  }
+  function tokenReq(body){return fetch(authority+"/oauth2/v2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body});}
+  function exchangeCode(code){
+    var v=read("hb_verifier");
+    var body="client_id="+encodeURIComponent(clientId)+"&grant_type=authorization_code&code="+encodeURIComponent(code)+
+      "&redirect_uri="+encodeURIComponent(redirectUri)+"&code_verifier="+encodeURIComponent(v)+"&scope="+encodeURIComponent(SCOPES.join(" "));
+    return tokenReq(body).then(function(res){return res.text().then(function(txt){
+      if(!res.ok) throw new Error("Token error "+res.status+": "+txt); saveTok(JSON.parse(txt));});});
+  }
+  function refresh(){
+    var cur=getTok(); if(!cur.r) return Promise.resolve(false);
+    var body="client_id="+encodeURIComponent(clientId)+"&grant_type=refresh_token&refresh_token="+encodeURIComponent(cur.r)+
+      "&redirect_uri="+encodeURIComponent(redirectUri)+"&scope="+encodeURIComponent(SCOPES.join(" "));
+    return tokenReq(body).then(function(res){if(!res.ok) return false; return res.json().then(function(t){saveTok(t);return true;});}).catch(function(){return false;});
+  }
+  function getToken(){var cur=getTok(); if(cur.a&&cur.exp&&Date.now()<cur.exp) return Promise.resolve(cur.a);
+    return refresh().then(function(ok){return ok?getTok().a:null;});}
+  function gfetch(path){
+    return getToken().then(function(token){ if(!token){login();return null;}
+      return fetch(GRAPH+path,{headers:{"Authorization":"Bearer "+token,"Prefer":'outlook.timezone="'+tz+'"'}}).then(function(res){
+        if(res.status===401){store(TOK,"{}");login();return null;} return res;});});
+  }
+
+  // ---------- Diary ----------
+  function loadDiary(){
+    var box=el("diary");
+    var now=new Date(); var start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var end=new Date(start); end.setDate(end.getDate()+10);
+    var q="/me/calendarView?startDateTime="+start.toISOString()+"&endDateTime="+end.toISOString()+
+      "&$orderby=start/dateTime&$top=120&$select=subject,start,end,location,isAllDay";
+    return gfetch(q).then(function(r){if(!r)return;return r.json();}).then(function(data){
+      if(!data)return; var events=data.value||[];
+      if(!events.length){box.innerHTML='<div class="empty">Nothing in the diary for the next ten days.</div>';return;}
+      var byDay={},order=[];
+      events.forEach(function(ev){var d=new Date(ev.start.dateTime||ev.start.date);var k=d.toDateString();if(!byDay[k]){byDay[k]=[];order.push(k);}byDay[k].push(ev);});
+      var todayKey=new Date().toDateString(); var html="";
+      order.forEach(function(k){
+        var d=new Date(k);var label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+        var isToday=k===todayKey;
+        html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'Today':esc(label))+'</div>';
+        byDay[k].forEach(function(ev){
+          var time;
+          if(ev.isAllDay){time='<span class="all">All day</span>';}
+          else{var s=new Date(ev.start.dateTime),e=new Date(ev.end.dateTime);
+            time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(e.getHours())+":"+pad(e.getMinutes())+'</span>';}
+          var loc=ev.location&&ev.location.displayName?'<div class="ev-loc">'+esc(ev.location.displayName)+'</div>':'';
+          html+='<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(ev.subject||"(no title)")+'</div>'+loc+'</div></div>';
+        });
+      });
+      box.innerHTML=html;
+    }).catch(function(e){box.innerHTML='<div class="err">Could not load the diary.\n'+esc(e.message||e)+'</div>';});
+  }
+
+  // ---------- Add appointment by voice (records, posts to Make webhook) ----------
+  var rec=null, chunks=[], recording=false;
+  function setAdd(state,label,note){
+    var b=el("addbtn"); b.className="addbtn"+(state==="live"?" live":state==="busy"?" busy":"");
+    el("addlabel").textContent=label; if(note!==undefined) el("addnote").textContent=note;
+  }
+  function stopTracks(stream){try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}}
+  function startRec(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      setAdd("idle","Add an appointment","Microphone not available on this screen."); return;
+    }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      chunks=[]; try{rec=new MediaRecorder(stream);}catch(e){rec=new MediaRecorder(stream,{mimeType:"audio/webm"});}
+      rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+      rec.onstop=function(){ stopTracks(stream); sendClip(new Blob(chunks,{type:(chunks[0]&&chunks[0].type)||"audio/webm"})); };
+      rec.start(); recording=true;
+      setAdd("live","Listening — tap when done","Say the appointment, e.g. “Dentist, Tuesday the ninth at three o’clock”");
+      // safety auto-stop
+      window._recTimer=setTimeout(function(){ if(recording) stopRec(); },20000);
+    }).catch(function(){ setAdd("idle","Add an appointment","Microphone permission is needed to use this."); });
+  }
+  function stopRec(){ if(rec&&recording){recording=false;clearTimeout(window._recTimer);try{rec.stop();}catch(e){}} }
+  function sendClip(blob){
+    if(!CFG.webhookUrl){ setAdd("idle","Add an appointment","Voice setup isn’t finished yet."); return; }
+    setAdd("busy","Adding…","One moment.");
+    var fd=new FormData(); fd.append("audio",blob,"note.webm");
+    fetch(CFG.webhookUrl,{method:"POST",body:fd}).then(function(r){return r.text();}).then(function(txt){
+      setAdd("idle","Add an appointment", txt ? txt : "Added to the diary.");
+      setTimeout(loadDiary,2500);
+      setTimeout(function(){el("addnote").textContent="";},9000);
+    }).catch(function(){ setAdd("idle","Add an appointment","Sorry — that didn’t go through. Please try again."); });
+  }
+  el("addbtn").addEventListener("click",function(){
+    if(!CFG.webhookUrl){ el("addnote").textContent="Voice setup isn’t finished yet."; return; }
+    if(!recording) startRec(); else stopRec();
+  });
+
+  // ---------- periodic refresh ----------
+  setInterval(function(){ if(getTok().a||getTok().r) loadDiary(); }, 5*60*1000);
+  setInterval(loadWeather, 30*60*1000);
+  setInterval(loadTravel, 30*60*1000);
+
+  function signedIn(){
+    el("signin").classList.add("hidden"); el("app").classList.remove("hidden");
+    loadWeather(); loadTravel(); loadDiary();
+  }
+  el("si-btn").addEventListener("click",login);
+
+  // ---------- boot ----------
+  (function boot(){
+    // Weather + travel work without sign-in; show them regardless once signed in.
+    if(!clientId){ el("si-msg").textContent="This board has no Microsoft sign-in details yet."; el("si-btn").classList.add("hidden"); return; }
+    var qs=new URLSearchParams(window.location.search);
+    if(qs.get("error")){ el("si-msg").textContent="Sign-in error: "+(qs.get("error_description")||qs.get("error")); return; }
+    if(qs.get("code")){
+      if(qs.get("state")!==read("hb_state")){ el("si-msg").textContent="Sign-in state mismatch, please try again."; return; }
+      exchangeCode(qs.get("code")).then(function(){ history.replaceState({},"",redirectUri); signedIn();
+      }).catch(function(e){ el("si-msg").textContent=(e.message||String(e)).slice(0,300); });
+      return;
+    }
+    var cur=getTok(); if(cur.a||cur.r){ signedIn(); } else { el("signin").classList.remove("hidden"); }
+  })();
+})();
+</script>
+</body>
+</html>

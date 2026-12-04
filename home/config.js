@@ -18,10 +18,12 @@ window.HOME_CONFIG = {
   ],
 
   // Road times from home to each of these.
+  // greenMax / amberMax are drive-time thresholds in minutes: at or under
+  // greenMax shows green, up to amberMax shows amber, beyond shows red.
   travel: [
-    { name: "Solent Airport",  lat: 50.8139, lon: -1.1863 },
-    { name: "Old Buckenham",   lat: 52.5074, lon:  1.0375 },
-    { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460 }
+    { name: "Solent Airport",  lat: 50.8139, lon: -1.1863, greenMax: 35,  amberMax: 50  },
+    { name: "Old Buckenham",   lat: 52.5074, lon:  1.0375, greenMax: 235, amberMax: 265 },
+    { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460, greenMax: 12,  amberMax: 20  }
   ],
 
   // Make.com webhook that takes an audio note and creates the Outlook event.

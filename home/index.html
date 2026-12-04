@@ -10,7 +10,7 @@
 <style>
   /* --s is the master size dial (1 = original). Change this one number to rescale. */
   :root{
-    --s:1;
+    --s:1.1;
     --malvern-blue:#cde8f4;--slate:#575756;--ink:#2b2a29;--deep-blue:#2f5d73;
     --muted:#6e6d6a;--paper:#f7f4ec;--cream:#fcfaf3;--rule:#d9d4c8;
     --text:"Libre Caslon Text","Big Caslon","Adobe Caslon Pro",serif;
@@ -56,7 +56,11 @@
   .trow .dest{text-transform:uppercase;letter-spacing:.12em;font-size:calc(15px*var(--s));color:var(--slate)}
   .trow .fig{font-size:calc(19px*var(--s));color:var(--ink);white-space:nowrap}
   .trow .fig .mins{color:var(--deep-blue)}
+  .trow .fig .mins.g{color:#2f8f57}
+  .trow .fig .mins.a{color:#c0882b}
+  .trow .fig .mins.r{color:#b23a30}
   .trow .fig .dot{color:var(--muted);margin:0 calc(8px*var(--s))}
+  .sunline{text-align:center;color:var(--muted);font-style:italic;font-size:calc(15px*var(--s));padding:calc(2px*var(--s)) 0 calc(6px*var(--s))}
 
   /* Diary / calendar */
   .diary-wrap{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -112,6 +116,7 @@
     <div class="rule"></div>
 
     <div class="weather" id="weather"></div>
+    <div class="sunline" id="sunline"></div>
 
     <div class="section-h">By road from home</div>
     <div class="travel" id="travel"></div>
@@ -195,7 +200,7 @@
     }).join("");
     places.forEach(function(p,i){
       var url="https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+
-        "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min"+
+        "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"+
         "&timezone=Europe%2FLondon&forecast_days=1";
       fetch(url).then(function(r){return r.json();}).then(function(d){
         var cur=d.current||{}, day=d.daily||{};
@@ -206,6 +211,10 @@
         node.querySelector(".cond").textContent=info[0];
         if(day.temperature_2m_max){
           node.querySelector(".hilo").textContent=Math.round(day.temperature_2m_max[0])+"° / "+Math.round(day.temperature_2m_min[0])+"°";
+        }
+        if(i===0 && day.sunrise && day.sunset){
+          var sr=String(day.sunrise[0]).split("T")[1].slice(0,5), ss=String(day.sunset[0]).split("T")[1].slice(0,5);
+          el("sunline").textContent="Chichester — sunrise "+sr+"  ·  sunset "+ss;
         }
       }).catch(function(){});
     });
@@ -227,7 +236,10 @@
         var node=el("tv"+i); if(!node) return;
         if(d && d.routes && d.routes[0]){
           var rt=d.routes[0];
-          node.innerHTML=fmtMiles(rt.distance)+'<span class="dot">‡</span><span class="mins">'+fmtDur(rt.duration)+'</span>';
+          var mins=rt.duration/60;
+          var g=dd.greenMax||9999, a=dd.amberMax||9999;
+          var cls=(mins<=g)?"g":(mins<=a)?"a":"r";
+          node.innerHTML=fmtMiles(rt.distance)+'<span class="dot">‡</span><span class="mins '+cls+'">'+fmtDur(rt.duration)+'</span>';
         } else { node.textContent="—"; }
       }).catch(function(){var node=el("tv"+i); if(node) node.textContent="—";});
     });

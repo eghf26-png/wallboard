@@ -23,43 +23,43 @@
   .hidden{display:none!important}
 
   /* Top band — Malvern blue, with a small W James mark top-left */
-  .topband{background:var(--malvern-blue);display:flex;align-items:center;
-    padding:calc(6px*var(--s)) calc(30px*var(--s))}
-  .topband .barlogo{height:calc(22px*var(--s));width:auto;display:block}
+  .topband{background:var(--deep-blue);display:flex;align-items:center;
+    padding:calc(5px*var(--s)) calc(30px*var(--s))}
+  .topband .barlogo{height:calc(19px*var(--s));width:auto;display:block}
 
   header{display:flex;align-items:center;justify-content:flex-end;
-    padding:calc(18px*var(--s)) calc(34px*var(--s)) calc(10px*var(--s))}
+    padding:calc(9px*var(--s)) calc(34px*var(--s)) calc(5px*var(--s))}
   header .now{text-align:right}
-  header .clock{font-family:var(--display);color:var(--ink);font-size:calc(56px*var(--s));line-height:1}
-  header .date{font-style:italic;color:var(--muted);font-size:calc(19px*var(--s));margin-top:calc(4px*var(--s))}
+  header .clock{font-family:var(--display);color:var(--ink);font-size:calc(40px*var(--s));line-height:1}
+  header .date{font-style:italic;color:var(--muted);font-size:calc(16px*var(--s));margin-top:calc(3px*var(--s))}
 
   .rule{height:1px;background:var(--rule);margin:0 calc(34px*var(--s))}
 
   /* Weather — three places */
   .weather{display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(1px*var(--s));
-    background:var(--rule);margin:calc(16px*var(--s)) calc(34px*var(--s)) calc(4px*var(--s))}
-  .wx{background:var(--paper);padding:calc(14px*var(--s)) calc(10px*var(--s));text-align:center}
-  .wx .place{font-style:italic;font-size:calc(18px*var(--s));color:var(--ink)}
-  .wx .ico{height:calc(44px*var(--s));margin:calc(8px*var(--s)) 0 calc(4px*var(--s))}
-  .wx .ico svg{width:calc(44px*var(--s));height:calc(44px*var(--s));display:inline-block}
-  .wx .temp{font-family:var(--display);font-size:calc(38px*var(--s));color:var(--ink);line-height:1}
-  .wx .cond{font-size:calc(15px*var(--s));color:var(--slate);margin-top:calc(2px*var(--s))}
-  .wx .hilo{font-size:calc(13px*var(--s));color:var(--muted);margin-top:calc(2px*var(--s))}
+    background:var(--rule);margin:calc(8px*var(--s)) calc(34px*var(--s)) calc(3px*var(--s))}
+  .wx{background:var(--paper);padding:calc(8px*var(--s)) calc(8px*var(--s));text-align:center}
+  .wx .place{font-style:italic;font-size:calc(14px*var(--s));color:var(--ink)}
+  .wx .ico{height:calc(30px*var(--s));margin:calc(5px*var(--s)) 0 calc(3px*var(--s))}
+  .wx .ico svg{width:calc(30px*var(--s));height:calc(30px*var(--s));display:inline-block}
+  .wx .temp{font-family:var(--display);font-size:calc(26px*var(--s));color:var(--ink);line-height:1}
+  .wx .cond{font-size:calc(12px*var(--s));color:var(--slate);margin-top:calc(2px*var(--s))}
+  .wx .hilo{font-size:calc(11px*var(--s));color:var(--muted);margin-top:calc(1px*var(--s))}
 
   /* Travel */
-  .section-h{font-family:var(--text);font-weight:700;font-size:calc(19px*var(--s));color:var(--ink);
-    text-transform:uppercase;letter-spacing:.1em;padding:calc(16px*var(--s)) calc(34px*var(--s)) calc(6px*var(--s))}
-  .travel{padding:0 calc(34px*var(--s)) calc(6px*var(--s))}
+  .section-h{font-family:var(--text);font-weight:700;font-size:calc(14px*var(--s));color:var(--ink);
+    text-transform:uppercase;letter-spacing:.1em;padding:calc(8px*var(--s)) calc(34px*var(--s)) calc(4px*var(--s))}
+  .travel{padding:0 calc(34px*var(--s)) calc(4px*var(--s))}
   .trow{display:flex;align-items:baseline;justify-content:space-between;
-    padding:calc(9px*var(--s)) 0;border-bottom:1px solid var(--rule)}
-  .trow .dest{text-transform:uppercase;letter-spacing:.12em;font-size:calc(15px*var(--s));color:var(--slate)}
-  .trow .fig{font-size:calc(19px*var(--s));color:var(--ink);white-space:nowrap}
+    padding:calc(5px*var(--s)) 0;border-bottom:1px solid var(--rule)}
+  .trow .dest{text-transform:uppercase;letter-spacing:.12em;font-size:calc(12px*var(--s));color:var(--slate)}
+  .trow .fig{font-size:calc(15px*var(--s));color:var(--ink);white-space:nowrap}
   .trow .fig .mins{color:var(--deep-blue)}
   .trow .fig .mins.g{color:#2f8f57}
   .trow .fig .mins.a{color:#c0882b}
   .trow .fig .mins.r{color:#b23a30}
   .trow .fig .dot{color:var(--muted);margin:0 calc(8px*var(--s))}
-  .sunline{text-align:center;color:var(--muted);font-style:italic;font-size:calc(15px*var(--s));padding:calc(2px*var(--s)) 0 calc(6px*var(--s))}
+  .sunline{text-align:center;color:var(--muted);font-style:italic;font-size:calc(12px*var(--s));padding:calc(1px*var(--s)) 0 calc(4px*var(--s))}
 
   /* Diary / calendar */
   .diary-wrap{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -70,7 +70,7 @@
   .day-head{font-style:italic;font-size:calc(17px*var(--s));color:var(--deep-blue);
     padding:calc(12px*var(--s)) 0 calc(4px*var(--s))}
   .day-head.today{color:var(--ink);font-style:normal;font-weight:700;letter-spacing:.04em}
-  .event{display:flex;padding:calc(10px*var(--s)) 0;border-bottom:1px solid var(--rule)}
+  .event{display:flex;padding:calc(8px*var(--s)) 0;border-bottom:1px solid var(--rule)}
   .ev-time{flex:0 0 auto;width:calc(74px*var(--s));color:var(--deep-blue);font-size:calc(17px*var(--s));
     line-height:1.3;margin-right:calc(14px*var(--s))}
   .ev-time .all{color:var(--muted);font-style:italic}
@@ -81,17 +81,17 @@
   .err{color:#9a3b32;font-size:calc(14px*var(--s));padding:calc(10px*var(--s)) 0;white-space:pre-wrap}
 
   /* Add appointment button */
-  .addbar{padding:calc(12px*var(--s)) calc(34px*var(--s)) calc(16px*var(--s))}
-  .addbtn{display:flex;align-items:center;justify-content:center;gap:calc(12px*var(--s));
-    width:100%;font-family:var(--text);font-size:calc(22px*var(--s));color:var(--cream);
+  .addbar{padding:calc(7px*var(--s)) calc(34px*var(--s)) calc(10px*var(--s))}
+  .addbtn{display:flex;align-items:center;justify-content:center;gap:calc(10px*var(--s));
+    width:100%;font-family:var(--text);font-size:calc(16px*var(--s));color:var(--cream);
     background:var(--deep-blue);border:none;border-radius:2px;
-    padding:calc(18px*var(--s)) calc(20px*var(--s));cursor:pointer}
+    padding:calc(10px*var(--s)) calc(18px*var(--s));cursor:pointer}
   .addbtn:disabled{opacity:.5}
   .addbtn.live{background:#8a3b32}
   .addbtn.busy{background:var(--slate)}
-  .addbtn svg{width:calc(26px*var(--s));height:calc(26px*var(--s))}
-  .addnote{text-align:center;color:var(--muted);font-style:italic;font-size:calc(15px*var(--s));
-    min-height:calc(20px*var(--s));margin-top:calc(8px*var(--s))}
+  .addbtn svg{width:calc(19px*var(--s));height:calc(19px*var(--s))}
+  .addnote{text-align:center;color:var(--muted);font-style:italic;font-size:calc(12px*var(--s));
+    min-height:calc(16px*var(--s));margin-top:calc(6px*var(--s))}
 
   /* Malvern Hills footer band */
   .hills{display:block;width:100%;height:auto}

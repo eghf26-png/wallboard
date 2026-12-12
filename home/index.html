@@ -286,34 +286,36 @@
         if(res.status===401){store(TOK,"{}");login();return null;} return res;});});
   }
 
-  // ---------- Diary ----------
+  // ---------- Diary (from a no-login Make feed) ----------
+  function evStart(e){return (e.start&&e.start.dateTime)?e.start.dateTime:e.start;}
+  function evEnd(e){return (e.end&&e.end.dateTime)?e.end.dateTime:e.end;}
+  function evAllDay(e){return e.isAllDay||e.allDay||false;}
+  function evLoc(e){return (e.location&&e.location.displayName)?e.location.displayName:(typeof e.location==="string"?e.location:"");}
   function loadDiary(){
     var box=el("diary");
-    var now=new Date(); var start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    var end=new Date(start); end.setDate(end.getDate()+10);
-    var q="/me/calendarView?startDateTime="+start.toISOString()+"&endDateTime="+end.toISOString()+
-      "&$orderby=start/dateTime&$top=120&$select=subject,start,end,location,isAllDay";
-    return gfetch(q).then(function(r){if(!r)return;return r.json();}).then(function(data){
-      if(!data)return; var events=data.value||[];
+    if(!CFG.feedUrl){ box.innerHTML='<div class="empty">Diary feed not connected yet.</div>'; return; }
+    fetch(CFG.feedUrl,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
+      var events = (data&&data.events)?data.events:(Array.isArray(data)?data:[]);
       if(!events.length){box.innerHTML='<div class="empty">Nothing in the diary for the next ten days.</div>';return;}
+      events.sort(function(a,b){return new Date(evStart(a))-new Date(evStart(b));});
       var byDay={},order=[];
-      events.forEach(function(ev){var d=new Date(ev.start.dateTime||ev.start.date);var k=d.toDateString();if(!byDay[k]){byDay[k]=[];order.push(k);}byDay[k].push(ev);});
+      events.forEach(function(e){var d=new Date(evStart(e));var k=d.toDateString();if(!byDay[k]){byDay[k]=[];order.push(k);}byDay[k].push(e);});
       var todayKey=new Date().toDateString(); var html="";
       order.forEach(function(k){
         var d=new Date(k);var label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
         var isToday=k===todayKey;
         html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'Today':esc(label))+'</div>';
-        byDay[k].forEach(function(ev){
+        byDay[k].forEach(function(e){
           var time;
-          if(ev.isAllDay){time='<span class="all">All day</span>';}
-          else{var s=new Date(ev.start.dateTime),e=new Date(ev.end.dateTime);
-            time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(e.getHours())+":"+pad(e.getMinutes())+'</span>';}
-          var loc=ev.location&&ev.location.displayName?'<div class="ev-loc">'+esc(ev.location.displayName)+'</div>':'';
-          html+='<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(ev.subject||"(no title)")+'</div>'+loc+'</div></div>';
+          if(evAllDay(e)){time='<span class="all">All day</span>';}
+          else{var s=new Date(evStart(e)),en=new Date(evEnd(e));
+            time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(en.getHours())+":"+pad(en.getMinutes())+'</span>';}
+          var ln=evLoc(e);var loc=ln?'<div class="ev-loc">'+esc(ln)+'</div>':'';
+          html+='<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(e.subject||"(no title)")+'</div>'+loc+'</div></div>';
         });
       });
       box.innerHTML=html;
-    }).catch(function(e){box.innerHTML='<div class="err">Could not load the diary.\n'+esc(e.message||e)+'</div>';});
+    }).catch(function(e){box.innerHTML='<div class="empty">Diary unavailable just now.</div>';});
   }
 
   // ---------- Add appointment by voice (records, posts to Make webhook) ----------
@@ -354,29 +356,14 @@
   });
 
   // ---------- periodic refresh ----------
-  setInterval(function(){ if(getTok().a||getTok().r) loadDiary(); }, 5*60*1000);
+  setInterval(loadDiary, 5*60*1000);
   setInterval(loadWeather, 30*60*1000);
   setInterval(loadTravel, 30*60*1000);
 
-  function signedIn(){
+  // ---------- boot (no sign-in: the diary comes from the Make feed) ----------
+  (function start(){
     el("signin").classList.add("hidden"); el("app").classList.remove("hidden");
     loadWeather(); loadTravel(); loadDiary();
-  }
-  el("si-btn").addEventListener("click",login);
-
-  // ---------- boot ----------
-  (function boot(){
-    // Weather + travel work without sign-in; show them regardless once signed in.
-    if(!clientId){ el("si-msg").textContent="This board has no Microsoft sign-in details yet."; el("si-btn").classList.add("hidden"); return; }
-    var qs=new URLSearchParams(window.location.search);
-    if(qs.get("error")){ el("si-msg").textContent="Sign-in error: "+(qs.get("error_description")||qs.get("error")); return; }
-    if(qs.get("code")){
-      if(qs.get("state")!==read("hb_state")){ el("si-msg").textContent="Sign-in state mismatch, please try again."; return; }
-      exchangeCode(qs.get("code")).then(function(){ history.replaceState({},"",redirectUri); signedIn();
-      }).catch(function(e){ el("si-msg").textContent=(e.message||String(e)).slice(0,300); });
-      return;
-    }
-    var cur=getTok(); if(cur.a||cur.r){ signedIn(); } else { el("signin").classList.remove("hidden"); }
   })();
 })();
 </script>

@@ -26,6 +26,10 @@ window.HOME_CONFIG = {
     { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460, greenMax: 12,  amberMax: 20  }
   ],
 
+  // Make.com webhook that returns Matt's diary as JSON, so the frame needs no login.
+  // Left blank until the Make scenario is built; until then the diary shows a gentle note.
+  feedUrl: "",
+
   // Make.com webhook that takes an audio note and creates the Outlook event.
   // Left blank until the Make scenario is built; the button stays dormant until then.
   webhookUrl: ""

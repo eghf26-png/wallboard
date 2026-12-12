@@ -12,7 +12,7 @@
   :root{
     --s:1.1;
     --malvern-blue:#cde8f4;--slate:#575756;--ink:#2b2a29;--deep-blue:#2f5d73;
-    --muted:#6e6d6a;--paper:#f7f4ec;--cream:#fcfaf3;--rule:#d9d4c8;
+    --muted:#6e6d6a;--paper:#f2ebd8;--cream:#faf6ea;--rule:#d8cfbb;
     --text:"Libre Caslon Text","Big Caslon","Adobe Caslon Pro",serif;
     --display:"Libre Caslon Display","Libre Caslon Text",serif;
   }
@@ -22,14 +22,13 @@
   .app{display:flex;flex-direction:column;height:100vh}
   .hidden{display:none!important}
 
-  /* Top band — Malvern blue, slate letterspaced caps */
-  .topband{background:var(--malvern-blue);color:var(--slate);
-    font-size:calc(14px*var(--s));letter-spacing:.14em;text-transform:uppercase;
-    padding:calc(8px*var(--s)) calc(30px*var(--s));text-align:center}
+  /* Top band — Malvern blue, with a small W James mark top-left */
+  .topband{background:var(--malvern-blue);display:flex;align-items:center;
+    padding:calc(6px*var(--s)) calc(30px*var(--s))}
+  .topband .barlogo{height:calc(22px*var(--s));width:auto;display:block;filter:brightness(0) invert(1)}
 
-  header{display:flex;align-items:center;justify-content:space-between;
-    padding:calc(22px*var(--s)) calc(34px*var(--s)) calc(14px*var(--s))}
-  header .wordmark{height:calc(54px*var(--s));width:auto;display:block}
+  header{display:flex;align-items:center;justify-content:flex-end;
+    padding:calc(18px*var(--s)) calc(34px*var(--s)) calc(10px*var(--s))}
   header .now{text-align:right}
   header .clock{font-family:var(--display);color:var(--ink);font-size:calc(56px*var(--s));line-height:1}
   header .date{font-style:italic;color:var(--muted);font-size:calc(19px*var(--s));margin-top:calc(4px*var(--s))}
@@ -108,9 +107,8 @@
 </head>
 <body>
   <div class="app hidden" id="app">
-    <div class="topband" id="topband">W. JAMES ‡ ESTABLISHED 1889</div>
+    <div class="topband"><img class="barlogo" src="wordmark.svg" alt="W. James"></div>
     <header>
-      <img class="wordmark" src="wordmark.svg" alt="W. James">
       <div class="now"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
     </header>
     <div class="rule"></div>

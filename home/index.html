@@ -289,15 +289,22 @@
   function evEnd(e){return (e.end&&e.end.dateTime)?e.end.dateTime:e.end;}
   function evAllDay(e){return e.isAllDay||e.allDay||false;}
   function evLoc(e){return (e.location&&e.location.displayName)?e.location.displayName:(typeof e.location==="string"?e.location:"");}
+  // The feed URL and key are given once via ?feed=...&k=... (a one-off "Load other
+  // URL" on the frame). The page saves them on the device and reuses them on the
+  // plain start URL thereafter, so they never need to live in this public page.
   function diaryFeedUrl(){
+    var feed="", k="";
     try{
       var qs=new URLSearchParams(window.location.search);
-      var feed=qs.get("feed")||CFG.feedUrl||"";
-      if(!feed) return "";
-      var k=qs.get("k");
-      if(k){ feed += (feed.indexOf("?")>=0?"&":"?")+"k="+encodeURIComponent(k); }
-      return feed;
-    }catch(e){ return CFG.feedUrl||""; }
+      feed=qs.get("feed")||"";
+      k=qs.get("k")||"";
+      if(feed){ try{ localStorage.setItem("hb_feed",feed); localStorage.setItem("hb_key",k); }catch(e){} }
+      if(!feed){ try{ feed=localStorage.getItem("hb_feed")||""; k=localStorage.getItem("hb_key")||""; }catch(e){} }
+    }catch(e){}
+    if(!feed) feed=CFG.feedUrl||"";
+    if(!feed) return "";
+    if(k){ feed += (feed.indexOf("?")>=0?"&":"?")+"k="+encodeURIComponent(k); }
+    return feed;
   }
   function loadDiary(){
     var box=el("diary");

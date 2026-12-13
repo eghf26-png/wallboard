@@ -92,18 +92,18 @@
     background:transparent;border:none;padding:calc(2px*var(--s)) calc(18px*var(--s));cursor:pointer;line-height:1}
   .mnav .mtitle{font-family:var(--display);font-size:calc(21px*var(--s));color:var(--ink)}
   .mdow{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(1px*var(--s))}
-  .mdow div{text-align:center;font-size:calc(11px*var(--s));color:var(--muted);
-    text-transform:uppercase;letter-spacing:.06em;padding:calc(3px*var(--s)) 0}
+  .mdow div{text-align:center;font-size:calc(9px*var(--s));color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em;padding:calc(2px*var(--s)) 0}
   .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(1px*var(--s));background:var(--rule)}
-  .mcell{background:var(--paper);min-height:calc(66px*var(--s));padding:calc(5px*var(--s));overflow:hidden}
+  .mcell{background:var(--paper);min-height:calc(66px*var(--s));padding:calc(4px*var(--s));overflow:hidden}
   .mcell.other{background:var(--paper)}
-  .mcell .dnum{font-size:calc(14px*var(--s));color:var(--ink)}
+  .mcell .dnum{font-size:calc(10px*var(--s));color:var(--ink)}
   .mcell.today .dnum{background:var(--deep-blue);color:var(--cream);border-radius:50%;
-    display:inline-block;width:calc(22px*var(--s));height:calc(22px*var(--s));
-    line-height:calc(22px*var(--s));text-align:center}
-  .mcell .mev{font-size:calc(11px*var(--s));color:var(--deep-blue);line-height:1.2;
-    margin-top:calc(3px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mcell .more{font-size:calc(10px*var(--s));color:var(--muted);margin-top:calc(1px*var(--s))}
+    display:inline-block;width:calc(16px*var(--s));height:calc(16px*var(--s));
+    line-height:calc(16px*var(--s));text-align:center}
+  .mcell .mev{font-size:calc(8px*var(--s));color:var(--deep-blue);line-height:1.25;
+    margin-top:calc(2px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mcell .more{font-size:calc(8px*var(--s));color:var(--muted);margin-top:calc(1px*var(--s))}
   .mcell.sel{outline:calc(2px*var(--s)) solid var(--deep-blue);outline-offset:calc(-2px*var(--s))}
   .mday-detail .dh{font-style:italic;color:var(--deep-blue);font-size:calc(16px*var(--s));
     padding:calc(12px*var(--s)) 0 calc(4px*var(--s))}
@@ -345,7 +345,7 @@
     if(k){ feed += (feed.indexOf("?")>=0?"&":"?")+"k="+encodeURIComponent(k); }
     return feed;
   }
-  var DIARY_EVENTS=[]; var VIEW="agenda"; var MONTH_OFFSET=0; var SEL_KEY=null;
+  var DIARY_EVENTS=[]; var VIEW="agenda"; var MONTH_OFFSET=0; var TARGET_DAY=null;
   function eventRow(e){
     var time;
     if(evAllDay(e)){time='<span class="all">All day</span>';}
@@ -367,6 +367,7 @@
   function renderDiary(){ if(VIEW==="month") renderMonth(); else renderAgenda(); }
   function renderAgenda(){
     var box=el("diary"); box.className="scroll";
+    var target=TARGET_DAY; TARGET_DAY=null;
     if(!DIARY_EVENTS.length){box.innerHTML='<div class="empty">Nothing in the diary for the next few weeks.</div>';return;}
     var todayMid=new Date(); todayMid.setHours(0,0,0,0);
     var up=DIARY_EVENTS.filter(function(e){return new Date(evEnd(e))>=todayMid;});
@@ -377,10 +378,11 @@
     order.forEach(function(k){
       var d=new Date(k);var label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
       var isToday=k===todayKey;
-      html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'Today':esc(label))+'</div>';
+      html+='<div class="day-head'+(isToday?' today':'')+'" data-key="'+k+'">'+(isToday?'Today':esc(label))+'</div>';
       byDay[k].forEach(function(e){ html+=eventRow(e); });
     });
     box.innerHTML=html;
+    if(target){ var t=box.querySelector('.day-head[data-key="'+target+'"]'); if(t&&t.scrollIntoView){ try{ t.scrollIntoView(); }catch(e){} } }
   }
   function renderMonth(){
     var box=el("diary"); box.className="scroll monthfit";
@@ -388,7 +390,9 @@
     var base=new Date(now.getFullYear(), now.getMonth()+MONTH_OFFSET, 1);
     var month=base.getMonth();
     var startDow=(base.getDay()+6)%7;
-    var gridStart=new Date(base.getFullYear(),base.getMonth(),1-startDow);
+    var daysInMonth=new Date(base.getFullYear(),month+1,0).getDate();
+    var cellsCount=Math.ceil((startDow+daysInMonth)/7)*7;
+    var gridStart=new Date(base.getFullYear(),month,1-startDow);
     var byDay={};
     DIARY_EVENTS.forEach(function(e){var k=new Date(evStart(e)).toDateString();(byDay[k]=byDay[k]||[]).push(e);});
     var todayKey=new Date().toDateString();
@@ -396,31 +400,30 @@
     var html='<div class="mnav"><button id="mprev">&lsaquo;</button><div class="mtitle">'+esc(title)+'</div><button id="mnext">&rsaquo;</button></div>';
     html+='<div class="mdow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>';
     html+='<div class="mgrid">';
-    for(var i=0;i<42;i++){
+    for(var i=0;i<cellsCount;i++){
       var d=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+i);
       if(d.getMonth()!==month){ html+='<div class="mcell other"></div>'; continue; }
       var key=d.toDateString(); var evs=byDay[key]||[];
-      var cls="mcell"+(key===todayKey?" today":"")+(evs.length?" has":"")+(key===SEL_KEY?" sel":"");
+      var cls="mcell"+(key===todayKey?" today":"")+(evs.length?" has":"");
       html+='<div class="'+cls+'" data-key="'+key+'"><span class="dnum">'+d.getDate()+'</span>';
-      for(var j=0;j<evs.length&&j<2;j++){
+      for(var j=0;j<evs.length&&j<3;j++){
         var tt=evAllDay(evs[j])?"":pad(new Date(evStart(evs[j])).getHours())+":"+pad(new Date(evStart(evs[j])).getMinutes())+" ";
         html+='<div class="mev">'+esc(tt)+esc(evs[j].subject||"(no title)")+'</div>';
       }
-      if(evs.length>2) html+='<div class="more">+'+(evs.length-2)+' more</div>';
+      if(evs.length>3) html+='<div class="more">+'+(evs.length-3)+' more</div>';
       html+='</div>';
     }
     html+='</div>';
-    if(SEL_KEY&&byDay[SEL_KEY]){
-      var dd=new Date(SEL_KEY);
-      html+='<div class="mday-detail"><div class="dh">'+esc(dd.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))+'</div>';
-      byDay[SEL_KEY].forEach(function(e){html+=eventRow(e);});
-      html+='</div>';
-    }
     box.innerHTML=html;
-    el("mprev").onclick=function(){MONTH_OFFSET--;SEL_KEY=null;renderMonth();};
-    el("mnext").onclick=function(){MONTH_OFFSET++;SEL_KEY=null;renderMonth();};
+    el("mprev").onclick=function(){MONTH_OFFSET--;renderMonth();};
+    el("mnext").onclick=function(){MONTH_OFFSET++;renderMonth();};
     var cells=box.querySelectorAll(".mcell.has");
-    for(var c=0;c<cells.length;c++){cells[c].onclick=function(){SEL_KEY=this.getAttribute("data-key");renderMonth();};}
+    for(var c=0;c<cells.length;c++){cells[c].onclick=function(){openAgendaAt(this.getAttribute("data-key"));};}
+  }
+  function openAgendaAt(key){
+    TARGET_DAY=key; VIEW="agenda";
+    el("vt-agenda").classList.add("on"); el("vt-month").classList.remove("on");
+    renderDiary();
   }
 
   // ---------- Add appointment by voice (records, posts to Make webhook) ----------

@@ -80,6 +80,34 @@
   .empty{color:var(--muted);font-style:italic;padding:calc(20px*var(--s)) 0}
   .err{color:#9a3b32;font-size:calc(14px*var(--s));padding:calc(10px*var(--s)) 0;white-space:pre-wrap}
 
+  /* Diary view toggle + month grid */
+  .diary-head{display:flex;align-items:center;justify-content:space-between;padding-right:calc(34px*var(--s))}
+  .viewtoggle{display:flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+  .viewtoggle .vt{font-family:var(--text);font-size:calc(13px*var(--s));color:var(--muted);
+    background:transparent;border:none;padding:calc(5px*var(--s)) calc(13px*var(--s));cursor:pointer}
+  .viewtoggle .vt.on{background:var(--deep-blue);color:var(--cream)}
+  .mnav{display:flex;align-items:center;justify-content:space-between;padding:calc(2px*var(--s)) 0 calc(8px*var(--s))}
+  .mnav button{font-family:var(--display);font-size:calc(26px*var(--s));color:var(--deep-blue);
+    background:transparent;border:none;padding:calc(2px*var(--s)) calc(18px*var(--s));cursor:pointer;line-height:1}
+  .mnav .mtitle{font-family:var(--display);font-size:calc(21px*var(--s));color:var(--ink)}
+  .mdow{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(1px*var(--s))}
+  .mdow div{text-align:center;font-size:calc(11px*var(--s));color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em;padding:calc(3px*var(--s)) 0}
+  .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(1px*var(--s));background:var(--rule)}
+  .mcell{background:var(--paper);min-height:calc(66px*var(--s));padding:calc(5px*var(--s));overflow:hidden}
+  .mcell.other{background:var(--cream)}
+  .mcell.other .dnum{color:var(--muted);opacity:.6}
+  .mcell .dnum{font-size:calc(14px*var(--s));color:var(--ink)}
+  .mcell.today .dnum{background:var(--deep-blue);color:var(--cream);border-radius:50%;
+    display:inline-block;width:calc(22px*var(--s));height:calc(22px*var(--s));
+    line-height:calc(22px*var(--s));text-align:center}
+  .mcell .mev{font-size:calc(11px*var(--s));color:var(--deep-blue);line-height:1.2;
+    margin-top:calc(3px*var(--s));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mcell .more{font-size:calc(10px*var(--s));color:var(--muted);margin-top:calc(1px*var(--s))}
+  .mcell.sel{outline:calc(2px*var(--s)) solid var(--deep-blue);outline-offset:calc(-2px*var(--s))}
+  .mday-detail .dh{font-style:italic;color:var(--deep-blue);font-size:calc(16px*var(--s));
+    padding:calc(12px*var(--s)) 0 calc(4px*var(--s))}
+
   /* Add appointment button */
   .addbar{padding:calc(7px*var(--s)) calc(34px*var(--s)) calc(10px*var(--s))}
   .addbtn{display:flex;align-items:center;justify-content:center;gap:calc(10px*var(--s));
@@ -128,7 +156,13 @@
     </div>
 
     <div class="diary-wrap">
-      <div class="section-h">Matt&rsquo;s diary</div>
+      <div class="diary-head">
+        <div class="section-h">Matt&rsquo;s diary</div>
+        <div class="viewtoggle">
+          <button class="vt on" id="vt-agenda">Agenda</button>
+          <button class="vt" id="vt-month">Month</button>
+        </div>
+      </div>
       <div class="scroll" id="diary"><div class="empty">Loading…</div></div>
     </div>
 
@@ -306,32 +340,82 @@
     if(k){ feed += (feed.indexOf("?")>=0?"&":"?")+"k="+encodeURIComponent(k); }
     return feed;
   }
+  var DIARY_EVENTS=[]; var VIEW="agenda"; var MONTH_OFFSET=0; var SEL_KEY=null;
+  function eventRow(e){
+    var time;
+    if(evAllDay(e)){time='<span class="all">All day</span>';}
+    else{var s=new Date(evStart(e)),en=new Date(evEnd(e));
+      time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(en.getHours())+":"+pad(en.getMinutes())+'</span>';}
+    var ln=evLoc(e);var loc=ln?'<div class="ev-loc">'+esc(ln)+'</div>':'';
+    return '<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(e.subject||"(no title)")+'</div>'+loc+'</div></div>';
+  }
   function loadDiary(){
     var box=el("diary");
     var url=diaryFeedUrl();
     if(!url){ box.innerHTML='<div class="empty">Diary feed not connected yet.</div>'; return; }
     fetch(url,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
-      var events = (data&&data.events)?data.events:(data&&data.value)?data.value:(Array.isArray(data)?data:[]);
-      if(!events.length){box.innerHTML='<div class="empty">Nothing in the diary for the next ten days.</div>';return;}
+      var events=(data&&data.events)?data.events:(data&&data.value)?data.value:(Array.isArray(data)?data:[]);
       events.sort(function(a,b){return new Date(evStart(a))-new Date(evStart(b));});
-      var byDay={},order=[];
-      events.forEach(function(e){var d=new Date(evStart(e));var k=d.toDateString();if(!byDay[k]){byDay[k]=[];order.push(k);}byDay[k].push(e);});
-      var todayKey=new Date().toDateString(); var html="";
-      order.forEach(function(k){
-        var d=new Date(k);var label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
-        var isToday=k===todayKey;
-        html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'Today':esc(label))+'</div>';
-        byDay[k].forEach(function(e){
-          var time;
-          if(evAllDay(e)){time='<span class="all">All day</span>';}
-          else{var s=new Date(evStart(e)),en=new Date(evEnd(e));
-            time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(en.getHours())+":"+pad(en.getMinutes())+'</span>';}
-          var ln=evLoc(e);var loc=ln?'<div class="ev-loc">'+esc(ln)+'</div>':'';
-          html+='<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(e.subject||"(no title)")+'</div>'+loc+'</div></div>';
-        });
-      });
-      box.innerHTML=html;
-    }).catch(function(e){box.innerHTML='<div class="empty">Diary unavailable just now.</div>';});
+      DIARY_EVENTS=events; renderDiary();
+    }).catch(function(e){ el("diary").innerHTML='<div class="empty">Diary unavailable just now.</div>'; });
+  }
+  function renderDiary(){ if(VIEW==="month") renderMonth(); else renderAgenda(); }
+  function renderAgenda(){
+    var box=el("diary");
+    if(!DIARY_EVENTS.length){box.innerHTML='<div class="empty">Nothing in the diary for the next few weeks.</div>';return;}
+    var todayMid=new Date(); todayMid.setHours(0,0,0,0);
+    var up=DIARY_EVENTS.filter(function(e){return new Date(evEnd(e))>=todayMid;});
+    if(!up.length){box.innerHTML='<div class="empty">Nothing in the diary for the next few weeks.</div>';return;}
+    var byDay={},order=[];
+    up.forEach(function(e){var d=new Date(evStart(e));var k=d.toDateString();if(!byDay[k]){byDay[k]=[];order.push(k);}byDay[k].push(e);});
+    var todayKey=new Date().toDateString(); var html="";
+    order.forEach(function(k){
+      var d=new Date(k);var label=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+      var isToday=k===todayKey;
+      html+='<div class="day-head'+(isToday?' today':'')+'">'+(isToday?'Today':esc(label))+'</div>';
+      byDay[k].forEach(function(e){ html+=eventRow(e); });
+    });
+    box.innerHTML=html;
+  }
+  function renderMonth(){
+    var box=el("diary");
+    var now=new Date();
+    var base=new Date(now.getFullYear(), now.getMonth()+MONTH_OFFSET, 1);
+    var month=base.getMonth();
+    var startDow=(base.getDay()+6)%7;
+    var gridStart=new Date(base.getFullYear(),base.getMonth(),1-startDow);
+    var byDay={};
+    DIARY_EVENTS.forEach(function(e){var k=new Date(evStart(e)).toDateString();(byDay[k]=byDay[k]||[]).push(e);});
+    var todayKey=new Date().toDateString();
+    var title=base.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+    var html='<div class="mnav"><button id="mprev">&lsaquo;</button><div class="mtitle">'+esc(title)+'</div><button id="mnext">&rsaquo;</button></div>';
+    html+='<div class="mdow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div>';
+    html+='<div class="mgrid">';
+    for(var i=0;i<42;i++){
+      var d=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+i);
+      var key=d.toDateString(); var evs=byDay[key]||[];
+      var inMonth=d.getMonth()===month;
+      var cls="mcell"+(inMonth?"":" other")+(key===todayKey?" today":"")+(evs.length?" has":"")+(key===SEL_KEY?" sel":"");
+      html+='<div class="'+cls+'" data-key="'+key+'"><span class="dnum">'+d.getDate()+'</span>';
+      for(var j=0;j<evs.length&&j<2;j++){
+        var tt=evAllDay(evs[j])?"":pad(new Date(evStart(evs[j])).getHours())+":"+pad(new Date(evStart(evs[j])).getMinutes())+" ";
+        html+='<div class="mev">'+esc(tt)+esc(evs[j].subject||"(no title)")+'</div>';
+      }
+      if(evs.length>2) html+='<div class="more">+'+(evs.length-2)+' more</div>';
+      html+='</div>';
+    }
+    html+='</div>';
+    if(SEL_KEY&&byDay[SEL_KEY]){
+      var dd=new Date(SEL_KEY);
+      html+='<div class="mday-detail"><div class="dh">'+esc(dd.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))+'</div>';
+      byDay[SEL_KEY].forEach(function(e){html+=eventRow(e);});
+      html+='</div>';
+    }
+    box.innerHTML=html;
+    el("mprev").onclick=function(){MONTH_OFFSET--;SEL_KEY=null;renderMonth();};
+    el("mnext").onclick=function(){MONTH_OFFSET++;SEL_KEY=null;renderMonth();};
+    var cells=box.querySelectorAll(".mcell.has");
+    for(var c=0;c<cells.length;c++){cells[c].onclick=function(){SEL_KEY=this.getAttribute("data-key");renderMonth();};}
   }
 
   // ---------- Add appointment by voice (records, posts to Make webhook) ----------
@@ -379,6 +463,8 @@
   // ---------- boot (no sign-in: the diary comes from the Make feed) ----------
   (function start(){
     el("signin").classList.add("hidden"); el("app").classList.remove("hidden");
+    el("vt-agenda").addEventListener("click",function(){VIEW="agenda";MONTH_OFFSET=0;SEL_KEY=null;el("vt-agenda").classList.add("on");el("vt-month").classList.remove("on");renderDiary();});
+    el("vt-month").addEventListener("click",function(){VIEW="month";el("vt-month").classList.add("on");el("vt-agenda").classList.remove("on");renderDiary();});
     loadWeather(); loadTravel(); loadDiary();
   })();
 })();

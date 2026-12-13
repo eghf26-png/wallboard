@@ -96,8 +96,7 @@
     text-transform:uppercase;letter-spacing:.06em;padding:calc(3px*var(--s)) 0}
   .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:calc(1px*var(--s));background:var(--rule)}
   .mcell{background:var(--paper);min-height:calc(66px*var(--s));padding:calc(5px*var(--s));overflow:hidden}
-  .mcell.other{background:var(--cream)}
-  .mcell.other .dnum{color:var(--muted);opacity:.6}
+  .mcell.other{background:var(--paper)}
   .mcell .dnum{font-size:calc(14px*var(--s));color:var(--ink)}
   .mcell.today .dnum{background:var(--deep-blue);color:var(--cream);border-radius:50%;
     display:inline-block;width:calc(22px*var(--s));height:calc(22px*var(--s));
@@ -393,9 +392,9 @@
     html+='<div class="mgrid">';
     for(var i=0;i<42;i++){
       var d=new Date(gridStart.getFullYear(),gridStart.getMonth(),gridStart.getDate()+i);
+      if(d.getMonth()!==month){ html+='<div class="mcell other"></div>'; continue; }
       var key=d.toDateString(); var evs=byDay[key]||[];
-      var inMonth=d.getMonth()===month;
-      var cls="mcell"+(inMonth?"":" other")+(key===todayKey?" today":"")+(evs.length?" has":"")+(key===SEL_KEY?" sel":"");
+      var cls="mcell"+(key===todayKey?" today":"")+(evs.length?" has":"")+(key===SEL_KEY?" sel":"");
       html+='<div class="'+cls+'" data-key="'+key+'"><span class="dnum">'+d.getDate()+'</span>';
       for(var j=0;j<evs.length&&j<2;j++){
         var tt=evAllDay(evs[j])?"":pad(new Date(evStart(evs[j])).getHours())+":"+pad(new Date(evStart(evs[j])).getMinutes())+" ";

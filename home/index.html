@@ -107,6 +107,12 @@
   .mcell.sel{outline:calc(2px*var(--s)) solid var(--deep-blue);outline-offset:calc(-2px*var(--s))}
   .mday-detail .dh{font-style:italic;color:var(--deep-blue);font-size:calc(16px*var(--s));
     padding:calc(12px*var(--s)) 0 calc(4px*var(--s))}
+  /* Month view fills the panel so all six rows fit without scrolling */
+  .scroll.monthfit{overflow:hidden;display:flex;flex-direction:column}
+  .scroll.monthfit .mnav,.scroll.monthfit .mdow{flex:0 0 auto}
+  .scroll.monthfit .mgrid{flex:1 1 auto;min-height:0;grid-auto-rows:1fr}
+  .scroll.monthfit .mcell{min-height:0}
+  .scroll.monthfit .mday-detail{flex:0 1 auto;min-height:0;overflow-y:auto;max-height:42%}
 
   /* Add appointment button */
   .addbar{padding:calc(7px*var(--s)) calc(34px*var(--s)) calc(10px*var(--s))}
@@ -360,7 +366,7 @@
   }
   function renderDiary(){ if(VIEW==="month") renderMonth(); else renderAgenda(); }
   function renderAgenda(){
-    var box=el("diary");
+    var box=el("diary"); box.className="scroll";
     if(!DIARY_EVENTS.length){box.innerHTML='<div class="empty">Nothing in the diary for the next few weeks.</div>';return;}
     var todayMid=new Date(); todayMid.setHours(0,0,0,0);
     var up=DIARY_EVENTS.filter(function(e){return new Date(evEnd(e))>=todayMid;});
@@ -377,7 +383,7 @@
     box.innerHTML=html;
   }
   function renderMonth(){
-    var box=el("diary");
+    var box=el("diary"); box.className="scroll monthfit";
     var now=new Date();
     var base=new Date(now.getFullYear(), now.getMonth()+MONTH_OFFSET, 1);
     var month=base.getMonth();

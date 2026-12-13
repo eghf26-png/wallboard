@@ -26,8 +26,9 @@ window.HOME_CONFIG = {
     { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460, greenMax: 12,  amberMax: 20  }
   ],
 
-  // Make.com webhook that returns Matt's diary as JSON, so the frame needs no login.
-  // Left blank until the Make scenario is built; until then the diary shows a gentle note.
+  // Diary feed is NOT held here (this page is public). The frame passes the feed
+  // URL and its secret key as ?feed=...&k=... in Fully's start URL, so the diary
+  // only loads on the frame itself. Left blank on purpose.
   feedUrl: "",
 
   // Make.com webhook that takes an audio note and creates the Outlook event.

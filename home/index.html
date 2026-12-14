@@ -150,7 +150,7 @@
     <div class="weather" id="weather"></div>
     <div class="sunline" id="sunline"></div>
 
-    <div class="section-h">By road from St Pancras</div>
+    <div class="section-h">By road from Chichester</div>
     <div class="travel" id="travel"></div>
 
     <div class="addbar">
@@ -463,6 +463,67 @@
     if(!recording) startRec(); else stopRec();
   });
 
+  // ---------- the cat (Tracey's) — peeks in now and then, in different spots ----------
+  function initCat(){
+    var cat=document.createElement("img");
+    cat.src="cat.png"; cat.alt="";
+    cat.style.cssText="position:fixed;width:150px;height:auto;z-index:50;pointer-events:none;"+
+      "opacity:0;transition:transform 1.2s ease, opacity .8s ease;will-change:transform,opacity;";
+    document.body.appendChild(cat);
+    var hidden=true;
+    function place(){
+      // choose a spot: along the bottom, or leaning in from a lower side
+      var w=window.innerWidth, modes=["bottom","bottom","bottom","left","right"];
+      var mode=modes[Math.floor(Math.random()*modes.length)];
+      cat.style.left=""; cat.style.right=""; cat.style.bottom="";
+      if(mode==="bottom"){
+        var x=Math.round((w-150)*(0.04+Math.random()*0.9));
+        cat.style.left=x+"px"; cat.style.bottom="0";
+        cat.style.transform="translateY(100%)";                 // start fully below
+        cat.dataset.in="translateY(0)";
+        cat.style.webkitTransform="translateY(100%)";
+      } else if(mode==="left"){
+        cat.style.left="0"; cat.style.bottom=(6+Math.random()*22)+"%";
+        cat.style.transform="translateX(-100%)";
+        cat.dataset.in="translateX(0)";
+        cat.style.webkitTransform="translateX(-100%)";
+      } else {
+        cat.style.right="0"; cat.style.bottom=(6+Math.random()*22)+"%";
+        cat.style.transform="translateX(100%) scaleX(-1)";
+        cat.dataset.in="translateX(0) scaleX(-1)";
+        cat.style.webkitTransform="translateX(100%) scaleX(-1)";
+      }
+    }
+    function show(){
+      place();
+      // next frame: slide in
+      setTimeout(function(){
+        cat.style.opacity="1";
+        cat.style.transform=cat.dataset.in; cat.style.webkitTransform=cat.dataset.in;
+        hidden=false;
+        var stay=6000+Math.random()*5000;                       // linger 6–11s
+        setTimeout(hide, stay);
+      },60);
+    }
+    function hide(){
+      cat.style.opacity="0";
+      var out=cat.style.transform.indexOf("scaleX")>=0 ? "translateX(100%) scaleX(-1)" :
+              (cat.style.left==="0px"||cat.style.left==="")? cat.style.transform : "translateY(100%)";
+      // reverse out the way it came
+      if(cat.dataset.in.indexOf("translateY")>=0) out="translateY(100%)";
+      else if(cat.dataset.in.indexOf("scaleX")>=0) out="translateX(100%) scaleX(-1)";
+      else out="translateX(-100%)";
+      cat.style.transform=out; cat.style.webkitTransform=out;
+      hidden=true;
+    }
+    function loop(){
+      var wait=35000+Math.random()*70000;                       // 35s–105s between visits
+      setTimeout(function(){ if(hidden) show(); loop(); }, wait);
+    }
+    setTimeout(show, 12000);   // first appearance shortly after load
+    loop();
+  }
+
   // ---------- periodic refresh ----------
   setInterval(loadDiary, 15*60*1000);
   setInterval(loadWeather, 30*60*1000);
@@ -476,6 +537,7 @@
     el("vt-agenda").addEventListener("click",function(){VIEW="agenda";MONTH_OFFSET=0;TARGET_DAY=null;el("vt-agenda").classList.add("on");el("vt-month").classList.remove("on");renderDiary();});
     el("vt-month").addEventListener("click",function(){VIEW="month";el("vt-month").classList.add("on");el("vt-agenda").classList.remove("on");renderDiary();});
     loadWeather(); loadTravel(); loadDiary();
+    initCat();
   })();
 })();
 </script>

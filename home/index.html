@@ -471,7 +471,9 @@
   // ---------- boot (no sign-in: the diary comes from the Make feed) ----------
   (function start(){
     el("signin").classList.add("hidden"); el("app").classList.remove("hidden");
-    el("vt-agenda").addEventListener("click",function(){VIEW="agenda";MONTH_OFFSET=0;SEL_KEY=null;el("vt-agenda").classList.add("on");el("vt-month").classList.remove("on");renderDiary();});
+    // Hide the voice "Add an appointment" button until its Make webhook is wired up.
+    if(!CFG.webhookUrl){ var _ab=document.querySelector(".addbar"); if(_ab) _ab.classList.add("hidden"); }
+    el("vt-agenda").addEventListener("click",function(){VIEW="agenda";MONTH_OFFSET=0;TARGET_DAY=null;el("vt-agenda").classList.add("on");el("vt-month").classList.remove("on");renderDiary();});
     el("vt-month").addEventListener("click",function(){VIEW="month";el("vt-month").classList.add("on");el("vt-agenda").classList.remove("on");renderDiary();});
     loadWeather(); loadTravel(); loadDiary();
   })();

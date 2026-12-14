@@ -20,6 +20,7 @@
   html,body{height:100%}
   body{margin:0;background:var(--paper);color:var(--slate);font-family:var(--text);overflow:hidden}
   .app{display:flex;flex-direction:column;height:100vh}
+  #dark{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:100;display:none}
 
   .topband{background:var(--deep-blue);display:flex;align-items:center;
     padding:calc(5px*var(--s)) calc(28px*var(--s))}
@@ -89,6 +90,7 @@
 </style>
 </head>
 <body>
+  <div id="dark"></div>
   <div class="app">
     <div class="topband"><img class="barlogo" src="../home/wordmark-cream.svg" alt="W. James"></div>
     <header>
@@ -103,7 +105,7 @@
     <div class="section-h">By road</div>
     <div class="travel" id="travel"></div>
 
-    <div class="section-h">Today</div>
+    <div class="section-h" id="dayh">Today</div>
     <div class="today-wrap">
       <div class="scroll" id="today"><div class="empty">Loading…</div></div>
     </div>
@@ -147,8 +149,30 @@
     return /(Z|[+-]\d\d:?\d\d)$/.test(String(str))?ukWall(d):d;
   }
 
+  // ---------- When the board is lit (UK time) ----------
+  // Morning window shows today, evening window shows tomorrow, otherwise the page goes black.
+  var WINDOWS={morning:[6,10], evening:[17,20]};
+  var MODE=null, EVENTS=[];
+  function viewMode(){
+    var h=ukNow().getHours();
+    if(h>=WINDOWS.morning[0]&&h<WINDOWS.morning[1]) return 0;
+    if(h>=WINDOWS.evening[0]&&h<WINDOWS.evening[1]) return 1;
+    return -1;
+  }
+  function applyMode(){
+    var m=viewMode(); if(m===MODE) return;
+    var was=MODE; MODE=m;
+    el("dark").style.display=(m<0)?"block":"none";
+    if(m>=0){
+      var t=ukNow(); t.setDate(t.getDate()+m);
+      el("dayh").textContent=(m===0)?"Today":"Tomorrow, "+t.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+      if(was!==null){ try{loadWeather();loadTravel();}catch(e){} }
+      loadToday();
+    }
+  }
+
   // ---------- Clock ----------
-  function tick(){var d=ukNow();
+  function tick(){applyMode();var d=ukNow();
     el("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
     el("date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   }
@@ -241,7 +265,9 @@
     return feed;
   }
   function isToday(e){
+    var off=(MODE===1)?1:0;
     var today=ukNow(); today.setHours(0,0,0,0);
+    today=new Date(today.getFullYear(),today.getMonth(),today.getDate()+off);
     var tomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
     var s=evDate(evStart(e)), en=evDate(evEnd(e));
     return s<tomorrow && en>today;
@@ -260,7 +286,7 @@
     fetch(url,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
       var events=(data&&data.events)?data.events:(data&&data.value)?data.value:(Array.isArray(data)?data:[]);
       var todays=events.filter(isToday).sort(function(a,b){return evDate(evStart(a))-evDate(evStart(b));});
-      if(!todays.length){ box.innerHTML='<div class="empty">Nothing in the diary today.</div>'; return; }
+      if(!todays.length){ box.innerHTML='<div class="empty">Nothing in the diary '+(MODE===1?"tomorrow":"today")+'.</div>'; return; }
       box.innerHTML=todays.map(row).join("");
     }).catch(function(){ box.innerHTML='<div class="empty">Diary unavailable just now.</div>'; });
   }
@@ -269,7 +295,7 @@
   setInterval(loadToday, 15*60*1000);
   setInterval(loadWeather, 30*60*1000);
   setInterval(loadTravel, 30*60*1000);
-  loadWeather(); loadTravel(); loadToday();
+  loadWeather(); loadTravel(); applyMode();
 })();
 </script>
 </body>

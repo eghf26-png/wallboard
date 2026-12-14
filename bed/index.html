@@ -134,8 +134,21 @@
   function pad(n){return (n<10?"0":"")+n;}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
 
+  // ---------- UK time (the frame's own time zone setting cannot be trusted) ----------
+  var UKF=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  function ukWall(d){ // a Date whose local fields read as UK wall-clock time
+    var o={}; UKF.formatToParts(d).forEach(function(p){o[p.type]=p.value;});
+    var h=parseInt(o.hour,10); if(h===24) h=0;
+    return new Date(+o.year,+o.month-1,+o.day,h,+o.minute,+o.second);
+  }
+  function ukNow(){return ukWall(new Date());}
+  function evDate(str){ // events with an explicit zone are converted to UK wall time; others are already wall time
+    var d=new Date(str);
+    return /(Z|[+-]\d\d:?\d\d)$/.test(String(str))?ukWall(d):d;
+  }
+
   // ---------- Clock ----------
-  function tick(){var d=new Date();
+  function tick(){var d=ukNow();
     el("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
     el("date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   }
@@ -228,15 +241,15 @@
     return feed;
   }
   function isToday(e){
-    var today=new Date(); today.setHours(0,0,0,0);
-    var tomorrow=new Date(today.getTime()+86400000);
-    var s=new Date(evStart(e)), en=new Date(evEnd(e));
+    var today=ukNow(); today.setHours(0,0,0,0);
+    var tomorrow=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+    var s=evDate(evStart(e)), en=evDate(evEnd(e));
     return s<tomorrow && en>today;
   }
   function row(e){
     var time;
     if(evAllDay(e)){time='<span class="all">All day</span>';}
-    else{var s=new Date(evStart(e)),en=new Date(evEnd(e));
+    else{var s=evDate(evStart(e)),en=evDate(evEnd(e));
       time=pad(s.getHours())+":"+pad(s.getMinutes())+'<br><span class="all">'+pad(en.getHours())+":"+pad(en.getMinutes())+'</span>';}
     var ln=evLoc(e); var loc=ln?'<div class="ev-loc">'+esc(ln)+'</div>':'';
     return '<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(e.subject||"(no title)")+'</div>'+loc+'</div></div>';
@@ -246,7 +259,7 @@
     if(!url){ box.innerHTML='<div class="empty">Diary feed not connected yet.</div>'; return; }
     fetch(url,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
       var events=(data&&data.events)?data.events:(data&&data.value)?data.value:(Array.isArray(data)?data:[]);
-      var todays=events.filter(isToday).sort(function(a,b){return new Date(evStart(a))-new Date(evStart(b));});
+      var todays=events.filter(isToday).sort(function(a,b){return evDate(evStart(a))-evDate(evStart(b));});
       if(!todays.length){ box.innerHTML='<div class="empty">Nothing in the diary today.</div>'; return; }
       box.innerHTML=todays.map(row).join("");
     }).catch(function(){ box.innerHTML='<div class="empty">Diary unavailable just now.</div>'; });

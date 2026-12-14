@@ -108,16 +108,8 @@
       <div class="scroll" id="today"><div class="empty">Loading…</div></div>
     </div>
 
-    <div class="todobar">
-      <button class="todobtn" id="todobtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></svg>
-        <span id="todolabel">Add a to-do</span>
-      </button>
-    </div>
-
     <img class="hills" src="../home/malvern-hills.svg" alt="">
   </div>
-  <div class="toast" id="toast"></div>
 
 <script>
 (function(){
@@ -125,7 +117,7 @@
 
   // ---- Config (self-contained; mirrors the home board's places) ----
   var CFG = {
-    home: { name:"Home", lat:50.8375, lon:-0.7699 },           // 109 St Pancras, Chichester
+    home: { name:"Home", lat:50.8374, lon:-0.7712 },           // Tozer Way / St Pancras junction (not the house)
     weather: [
       { name:"Chichester",    lat:50.8363, lon:-0.7792 },
       { name:"Lee",           lat:50.8139, lon:-1.1863 },
@@ -136,9 +128,6 @@
       { name:"Goodwood",       lat:50.8746, lon:-0.7460, greenMax:12,  amberMax:20  },
       { name:"Old Buckenham",  lat:52.5074, lon: 1.0375, greenMax:235, amberMax:265 }
     ],
-    // Make webhook that takes a voice note and adds a Microsoft To Do task.
-    // Blank until the STT + To Do scenario is built; the button stays dormant until then.
-    todoWebhookUrl: ""
   };
 
   function el(id){return document.getElementById(id);}
@@ -262,41 +251,6 @@
       box.innerHTML=todays.map(row).join("");
     }).catch(function(){ box.innerHTML='<div class="empty">Diary unavailable just now.</div>'; });
   }
-
-  // ---------- Add a to-do (voice) ----------
-  var toastT=null;
-  function toast(msg){var t=el("toast"); t.textContent=msg; t.classList.add("show");
-    if(toastT) clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove("show");},2600);}
-  var mediaRec=null, chunks=[], recording=false;
-  function setBtn(state){
-    var b=el("todobtn"), l=el("todolabel");
-    if(state==="rec"){ b.classList.add("rec"); l.textContent="Listening… tap to send"; }
-    else{ b.classList.remove("rec"); l.textContent="Add a to-do"; }
-  }
-  function sendNote(blob){
-    if(!CFG.todoWebhookUrl){ toast("The to-do button isn't wired up yet."); return; }
-    toast("Sending your note…");
-    var fd=new FormData(); fd.append("audio", blob, "note.webm");
-    fetch(CFG.todoWebhookUrl,{method:"POST",body:fd})
-      .then(function(r){ if(r.ok){ toast("Added to your to-do list."); } else { toast("Could not add that just now."); } })
-      .catch(function(){ toast("Could not add that just now."); });
-  }
-  function startRec(){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ toast("No microphone available."); return; }
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
-      try{ mediaRec=new MediaRecorder(stream); }catch(e){ toast("Can't record on this screen."); return; }
-      chunks=[];
-      mediaRec.ondataavailable=function(ev){ if(ev.data&&ev.data.size) chunks.push(ev.data); };
-      mediaRec.onstop=function(){ stream.getTracks().forEach(function(t){t.stop();});
-        if(chunks.length) sendNote(new Blob(chunks,{type:"audio/webm"})); };
-      mediaRec.start(); recording=true; setBtn("rec");
-    }).catch(function(){ toast("Microphone permission is off."); });
-  }
-  function stopRec(){ if(mediaRec&&recording){ recording=false; setBtn("idle"); try{mediaRec.stop();}catch(e){} } }
-  el("todobtn").addEventListener("click", function(){
-    if(!CFG.todoWebhookUrl){ toast("The to-do button isn't wired up yet."); return; }
-    if(recording) stopRec(); else startRec();
-  });
 
   // ---------- refresh ----------
   setInterval(loadToday, 15*60*1000);

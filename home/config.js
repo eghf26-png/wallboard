@@ -7,8 +7,9 @@ window.HOME_CONFIG = {
   tenantId: "765842c8-2727-46b3-a91b-4e67225d83f0",
   timezone: "GMT Standard Time",
 
-  // Where "home" is, for the road times (109 St Pancras, Chichester).
-  home: { name: "Home", lat: 50.8375, lon: -0.7699 },
+  // Origin for the road times. Deliberately the Tozer Way / St Pancras junction
+  // in Chichester, not the house — the repo is public.
+  home: { name: "Home", lat: 50.8374, lon: -0.7712 },
 
   // Weather panels, left to right.
   weather: [

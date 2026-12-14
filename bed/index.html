@@ -20,6 +20,9 @@
   html,body{height:100%}
   body{margin:0;background:var(--paper);color:var(--slate);font-family:var(--text);overflow:hidden}
   .app{display:flex;flex-direction:column;height:100vh}
+  #photos{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:90;display:none}
+  #photos img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2s ease}
+  #photos img.on{opacity:1}
   #dark{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:100;display:none}
 
   .topband{background:var(--deep-blue);display:flex;align-items:center;
@@ -90,6 +93,7 @@
 </style>
 </head>
 <body>
+  <div id="photos"><img id="ph0" alt=""><img id="ph1" alt=""></div>
   <div id="dark"></div>
   <div class="app">
     <div class="topband"><img class="barlogo" src="../home/wordmark-cream.svg" alt="W. James"></div>
@@ -157,13 +161,30 @@
     var h=ukNow().getHours();
     if(h>=WINDOWS.morning[0]&&h<WINDOWS.morning[1]) return 0;
     if(h>=WINDOWS.evening[0]&&h<WINDOWS.evening[1]) return 1;
-    return -1;
+    if(h>=WINDOWS.evening[1]||h<WINDOWS.morning[0]) return -1;   // night: black (the frame's own sleep schedule switches the screen off)
+    return 2;                                                      // daytime: photo frame
   }
+  var PHOTOS=["cats/cat1.jpg","cats/cat2.jpg","cats/cat3.jpg","cats/cat4.jpg","cats/cat6.jpg","cats/cat7.jpg"];
+  var PH_I=-1, PH_ON=1, PH_T=null;
+  function nextPhoto(){
+    PH_I=(PH_I+1)%PHOTOS.length;
+    var a=el("ph"+PH_ON), b=el("ph"+(1-PH_ON));
+    b.src=PHOTOS[PH_I];
+    b.className="on"; a.className=""; PH_ON=1-PH_ON;
+  }
+  function startPhotos(){
+    if(PH_T) return;
+    PH_I=Math.floor(Math.random()*PHOTOS.length)-1;
+    nextPhoto(); PH_T=setInterval(nextPhoto,25000);
+  }
+  function stopPhotos(){ if(PH_T){clearInterval(PH_T);PH_T=null;} }
   function applyMode(){
     var m=viewMode(); if(m===MODE) return;
-    var was=MODE; MODE=m;
-    el("dark").style.display=(m<0)?"block":"none";
-    if(m>=0){
+    var was=MODE; MODE=m; if(m!==2) stopPhotos();
+    el("dark").style.display=(m===-1)?"block":"none";
+    el("photos").style.display=(m===2)?"block":"none";
+    if(m===2) startPhotos();
+    if(m===0||m===1){
       var t=ukNow(); t.setDate(t.getDate()+m);
       el("dayh").textContent=(m===0)?"Today":"Tomorrow, "+t.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
       if(was!==null){ try{loadWeather();loadTravel();}catch(e){} }

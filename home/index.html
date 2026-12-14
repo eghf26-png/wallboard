@@ -463,44 +463,15 @@
     if(!recording) startRec(); else stopRec();
   });
 
-  // ---------- the cat (Tracey's) — an illustrated tuxedo cat trots across now and then ----------
+  // ---------- the cat (Tracey's) — sits quietly in the bottom-right corner ----------
   function initCat(){
-    var W=150;                                   // on-screen width of the cat
     var cat=document.createElement("img");
-    cat.src="cat.svg"; cat.alt="";
-    cat.style.cssText="position:fixed;bottom:6px;left:-200px;width:"+W+"px;height:auto;"+
-      "z-index:50;pointer-events:none;opacity:0;";
-    document.body.appendChild(cat);
-    var busy=false;
-    function walk(){
-      if(busy) return; busy=true;
-      var vw=window.innerWidth;
-      var rightward=Math.random()<0.5;
-      var startX=rightward ? -(W+40) : vw+40;
-      var endX  =rightward ?  vw+40   : -(W+40);
-      var flip  =rightward ? "" : " scaleX(-1)";   // default art faces right; flip to face left
-      var dist=Math.abs(endX-startX);
-      var dur=Math.round(dist/60);                 // ~60 px per second, an unhurried trot
-      // place at start, no transition
-      cat.style.transition="none";
-      cat.style.transform="translateX("+startX+"px)"+flip;
-      cat.style.webkitTransform=cat.style.transform;
-      cat.style.opacity="1";
-      // next frame: glide to the far side
-      setTimeout(function(){
-        cat.style.transition="transform "+dur+"s linear";
-        cat.style.webkitTransition=cat.style.transition;
-        cat.style.transform="translateX("+endX+"px)"+flip;
-        cat.style.webkitTransform=cat.style.transform;
-      },50);
-      setTimeout(function(){ cat.style.opacity="0"; busy=false; }, dur*1000+200);
-    }
-    function loop(){
-      var wait=40000+Math.random()*80000;          // 40s–2min between crossings
-      setTimeout(function(){ walk(); loop(); }, wait);
-    }
-    setTimeout(walk, 8000);                         // first crossing shortly after load
-    loop();
+    cat.src="cat-sit.png"; cat.alt="";
+    cat.style.cssText="position:fixed;right:10px;bottom:0;width:130px;height:auto;z-index:50;"+
+      "pointer-events:none;transform-origin:50% 100%;animation:catbreathe 5s ease-in-out infinite;";
+    var st=document.createElement("style");
+    st.textContent="@keyframes catbreathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.015)}}";
+    document.head.appendChild(st); document.body.appendChild(cat);
   }
 
   // ---------- periodic refresh ----------
@@ -516,7 +487,7 @@
     el("vt-agenda").addEventListener("click",function(){VIEW="agenda";MONTH_OFFSET=0;TARGET_DAY=null;el("vt-agenda").classList.add("on");el("vt-month").classList.remove("on");renderDiary();});
     el("vt-month").addEventListener("click",function(){VIEW="month";el("vt-month").classList.add("on");el("vt-agenda").classList.remove("on");renderDiary();});
     loadWeather(); loadTravel(); loadDiary();
-    // initCat();  // the cat is paused until we have an illustration Matt is happy with
+    initCat();
   })();
 })();
 </script>

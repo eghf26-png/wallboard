@@ -1,0 +1,77 @@
+"""Road times in live traffic for the home and bedside boards.
+
+Runs on GitHub Actions (free), so the boards need no Make credits for traffic.
+Started a little early, because GitHub can start a job late; it then waits for
+07:30, 08:00 or 18:00 UK time. Writes travel.json: t is the time in ms, d holds
+seconds (s) and metres (m) by place: 0 Solent Airport, 1 Goodwood, 2 Old Buckenham.
+The key is the repository secret GOOGLE_MAPS_KEY. It is never printed or saved.
+"""
+import datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.request
+from zoneinfo import ZoneInfo
+
+SLOTS = [(7, 30), (8, 0), (18, 0)]
+EARLY, LATE = 60 * 60, 20 * 60          # seconds: how far ahead to wait, how late still counts
+PLACES = ["Solent Airport, Daedalus Drive, Lee-on-the-Solent PO13 9FZ, UK",
+          "The Goodwood Hotel, Chichester PO18 0QB, UK",
+          "Old Buckenham Aerodrome, Norfolk NR17 1PU, UK"]
+ORIGIN = {"latitude": 50.8374, "longitude": -0.7712}   # Tozer Way / St Pancras junction, not the house
+
+
+def slots_ahead(now, last_ms):
+    """The slots this run should fill, as epoch seconds."""
+    day = dt.datetime.fromtimestamp(now, ZoneInfo("Europe/London"))
+    times = [day.replace(hour=h, minute=m, second=0, microsecond=0).timestamp() for h, m in SLOTS]
+    return [t for t in times if t - EARLY <= now <= t + LATE and last_ms < t * 1000]
+
+
+def fetch(key):
+    body = {"origins": [{"waypoint": {"location": {"latLng": ORIGIN}}}],
+            "destinations": [{"waypoint": {"address": p}} for p in PLACES],
+            "travelMode": "DRIVE", "routingPreference": "TRAFFIC_AWARE"}
+    req = urllib.request.Request(
+        "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix", json.dumps(body).encode(),
+        {"Content-Type": "application/json", "X-Goog-Api-Key": key,
+         "X-Goog-FieldMask": "destinationIndex,duration,distanceMeters,condition"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            rows = json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit("Google answered HTTP %d" % e.code)   # the body can hold project details: the log is public
+    d = {str(e.get("destinationIndex", 0)): {"s": float(e["duration"].rstrip("s")), "m": e.get("distanceMeters", 0)}
+         for e in rows if e.get("duration")}
+    if not d:
+        sys.exit("Google sent no times")
+    return d
+
+
+def save(d, path="travel.json"):
+    with open(path, "w") as f:
+        json.dump({"t": int(time.time() * 1000), "d": d}, f)
+
+
+def push():
+    for c in (["add", "travel.json"], ["commit", "-qm", "Road times"], ["push", "-q", "origin", "HEAD:travel"]):
+        subprocess.run(["git", *c], check=True)
+
+
+def main():
+    key = os.environ.get("GOOGLE_MAPS_KEY", "").strip()
+    if not key:
+        print("No GOOGLE_MAPS_KEY secret yet: the boards use Make meanwhile.")
+        return
+    try:
+        last = json.load(open("travel.json"))["t"]
+    except (OSError, ValueError, KeyError):
+        last = 0
+    if os.environ.get("NOW") == "1":    # started by hand
+        save(fetch(key)); push(); print("Saved"); return
+    todo = slots_ahead(time.time(), last)
+    if not todo:
+        print("Nothing due.")
+    for t in todo:
+        time.sleep(max(0, t + 2 - time.time()))
+        save(fetch(key)); push(); print("Saved")
+
+
+if __name__ == "__main__":
+    main()

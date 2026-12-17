@@ -1,0 +1,31 @@
+name: Road times
+on:
+  workflow_dispatch:
+  schedule:            # UTC. Both hours, so that it is right in GMT and in BST; the script skips the wrong one.
+    - cron: "8 6,7 * * *"
+    - cron: "38 16,17 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: travel
+jobs:
+  travel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch road times
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+          NOW: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: |
+          cp .github/travel.py "$RUNNER_TEMP/travel.py"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The times live on a branch of their own, so the boards' pages stay untouched.
+          if git fetch -q --depth=1 origin travel; then
+            git checkout -q -B travel FETCH_HEAD
+          else
+            git checkout -q --orphan travel && git rm -rfq .
+          fi
+          python3 "$RUNNER_TEMP/travel.py"

@@ -257,12 +257,15 @@
     });
   }
 
-  // ---------- Travel (Google, in live traffic, through the Make feed) ----------
-  // The Google key is held in Make, never here: this page is public. The times
-  // are fetched only at 07:30, 08:00 and 18:00 UK time, to keep Make credits down, and
-  // kept on the frame, so a reload does not fetch again.
+  // ---------- Travel (Google, in live traffic) ----------
+  // GitHub Actions asks Google at 07:30, 08:00 and 18:00 UK time, for free, and
+  // saves travel.json on the branch "travel" (see .github/travel.py). Reading it
+  // costs nothing. Make is only the backup: if there is no file, or no new one 25
+  // minutes after the time, the board asks Make, which costs 3 credits.
+  // No key is ever held here: this page is public.
   // From 18:00 until the morning check only Goodwood is shown.
   var TR_SLOTS=["07:30","08:00","18:00"], TR_EVENING="18:00", TR_CACHE="hb_travel_cache", TR_TRY=0;
+  var TR_FILE="https://raw.githubusercontent.com/eghf26-png/wallboard/travel/travel.json";
   function trClock(ms){
     return new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)).replace(/^24/,"00");
   }
@@ -288,9 +291,24 @@
       return '<div class="trow"><span class="dest">'+esc(dd.name)+'</span><span class="fig">'+fig+'</span></div>';
     }).join("");
   }
+  function keepTravel(t,d){
+    try{ localStorage.setItem(TR_CACHE,JSON.stringify({t:t,d:d})); }catch(e){}
+    drawTravel();
+  }
   function loadTravel(){
     drawTravel();
-    var now=Date.now(), c=trCache(), url=diaryFeedUrl();
+    var c=trCache(), slot=trLastSlot();
+    if(c&&c.t>=slot) return;
+    fetch(TR_FILE+"?m="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){
+      if(r.status===404) return null;
+      if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+    }).then(function(f){
+      if(f&&f.t>=slot&&f.d) keepTravel(f.t,f.d);
+      else if(!f||Date.now()-slot>25*60*1000) travelFromMake();
+    }).catch(function(){ if(Date.now()-slot>25*60*1000) travelFromMake(); });
+  }
+  function travelFromMake(){
+    var now=Date.now(), url=diaryFeedUrl(), c=trCache();
     if(!url || (c&&c.t>=trLastSlot()) || now-TR_TRY<30*60*1000) return;
     TR_TRY=now;
     fetch(url+(url.indexOf("?")>=0?"&":"?")+"traffic=1",{cache:"no-store"}).then(function(r){
@@ -299,9 +317,7 @@
       var d={}, n=0;
       list.forEach(function(e){ var s=parseFloat(e.duration); if(s>0){ d[e.destinationIndex||0]={s:s,m:e.distanceMeters||0}; n++; } });
       if(!n) throw new Error("no times");
-      TR_TRY=0;
-      try{ localStorage.setItem(TR_CACHE,JSON.stringify({t:Date.now(),d:d})); }catch(e){}
-      drawTravel();
+      TR_TRY=0; keepTravel(Date.now(),d);
     }).catch(function(){});
   }
 

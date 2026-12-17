@@ -106,7 +106,7 @@
     <div class="wxrow" id="wxrow"></div>
     <div class="sunline" id="sunline"></div>
 
-    <div class="section-h">By road</div>
+    <div class="section-h">By road<span id="trwhen"></span></div>
     <div class="travel" id="travel"></div>
 
     <div class="section-h" id="dayh">Today</div>
@@ -130,9 +130,9 @@
       { name:"Old Buckenham", lat:52.5074, lon: 1.0375 }
     ],
     travel: [
-      { name:"Solent Airport", lat:50.8139, lon:-1.1863, greenMax:35,  amberMax:50  },
-      { name:"Goodwood",       lat:50.8746, lon:-0.7460, greenMax:12,  amberMax:20  },
-      { name:"Old Buckenham",  lat:52.5074, lon: 1.0375, greenMax:235, amberMax:265 }
+      { name:"Solent Airport", lat:50.8139, lon:-1.1863, greenMax:35,  amberMax:50, g:0 },
+      { name:"Goodwood",       lat:50.8746, lon:-0.7460, greenMax:12,  amberMax:20, g:1 },
+      { name:"Old Buckenham",  lat:52.5074, lon: 1.0375, greenMax:235, amberMax:265, g:2 }
     ],
   };
 
@@ -247,25 +247,49 @@
       }).catch(function(){});
   }
 
-  // ---------- Travel (OSRM, keyless; typical driving time) ----------
+  // ---------- Travel (Google, in live traffic, through the Make feed) ----------
+  // The Google key is held in Make, never here: this page is public. The times
+  // are fetched every 30 minutes between 06:00 and 10:00 UK time and 17:00 and 20:00, and kept on
+  // the frame, so a reload does not fetch again (Make credits, Google free limit).
+  var TR_HOURS=[[6,10],[17,20]], TR_STEP=30*60*1000, TR_CACHE="hb_travel_cache", TR_TRY=0;
+  function trHour(ms){
+    return parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false}).format(new Date(ms)),10)%24;
+  }
+  function trClock(ms){
+    return new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)).replace(/^24/,"00");
+  }
+  function trOpen(){ var h=trHour(Date.now()); return TR_HOURS.some(function(w){return h>=w[0]&&h<w[1];}); }
+  function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_CACHE)||"null"); }catch(e){ return null; } }
   function fmtMiles(m){var mi=m/1609.34; return (mi<10? mi.toFixed(1): Math.round(mi))+" mi";}
-  function fmtDur(s){var m=Math.round(s/60); if(m<60) return m+" min"; var h=Math.floor(m/60); return h+" hr "+(m%60)+" min";}
-  function loadTravel(){
-    var home=CFG.home, dests=CFG.travel||[], box=el("travel");
-    box.innerHTML=dests.map(function(dd,i){
-      return '<div class="trow"><span class="dest">'+esc(dd.name)+'</span><span class="fig" id="tv'+i+'">…</span></div>';
+  function fmtDur(s){var m=Math.round(s/60); if(m<60) return m+" min"; return Math.floor(m/60)+" hr "+(m%60)+" min";}
+  function drawTravel(){
+    var c=trCache(), age=c?Date.now()-c.t:Infinity;
+    var ok=c&&c.d&&age<(trOpen()?3:14)*3600000;   // older than this says nothing about the road now
+    el("trwhen").textContent=ok?", traffic at "+trClock(c.t):"";
+    el("travel").innerHTML=(CFG.travel||[]).map(function(dd){
+      var e=ok?c.d[dd.g]:null, fig="—";
+      if(e){
+        var mins=Math.round(e.s/60), cls=(mins<=dd.greenMax)?"g":(mins<=dd.amberMax)?"a":"r";
+        fig=fmtMiles(e.m)+'<span class="dot">‡</span><span class="mins '+cls+'">'+fmtDur(e.s)+'</span>';
+      }
+      return '<div class="trow"><span class="dest">'+esc(dd.name)+'</span><span class="fig">'+fig+'</span></div>';
     }).join("");
-    dests.forEach(function(dd,i){
-      var url="https://router.project-osrm.org/route/v1/driving/"+home.lon+","+home.lat+";"+dd.lon+","+dd.lat+"?overview=false";
-      fetch(url).then(function(r){return r.json();}).then(function(d){
-        var node=el("tv"+i); if(!node) return;
-        if(d&&d.routes&&d.routes[0]){
-          var rt=d.routes[0], mins=rt.duration/60, g=dd.greenMax||9999, a=dd.amberMax||9999;
-          var cls=(mins<=g)?"g":(mins<=a)?"a":"r";
-          node.innerHTML=fmtMiles(rt.distance)+'<span class="dot">‡</span><span class="mins '+cls+'">'+fmtDur(rt.duration)+'</span>';
-        } else { node.textContent="—"; }
-      }).catch(function(){var n=el("tv"+i); if(n) n.textContent="—";});
-    });
+  }
+  function loadTravel(){
+    drawTravel();
+    var now=Date.now(), c=trCache(), slot=Math.floor(now/TR_STEP)*TR_STEP, url=diaryFeedUrl();
+    if(!url || !trOpen() || (c&&c.t>=slot) || now-TR_TRY<10*60*1000) return;
+    TR_TRY=now;
+    fetch(url+(url.indexOf("?")>=0?"&":"?")+"traffic=1",{cache:"no-store"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+    }).then(function(list){
+      var d={}, n=0;
+      list.forEach(function(e){ var s=parseFloat(e.duration); if(s>0){ d[e.destinationIndex||0]={s:s,m:e.distanceMeters||0}; n++; } });
+      if(!n) throw new Error("no times");
+      TR_TRY=0;
+      try{ localStorage.setItem(TR_CACHE,JSON.stringify({t:Date.now(),d:d})); }catch(e){}
+      drawTravel();
+    }).catch(function(){});
   }
 
   // ---------- Diary feed (today only) ----------
@@ -344,7 +368,7 @@
   // ---------- refresh ----------
   setInterval(function(){ if(feedStale()) loadToday(); }, 60*1000);
   setInterval(loadWeather, 30*60*1000);
-  setInterval(loadTravel, 30*60*1000);
+  setInterval(loadTravel, 60*1000);
   loadWeather(); loadTravel(); applyMode();
 })();
 </script>

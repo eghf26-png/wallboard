@@ -18,13 +18,14 @@ window.HOME_CONFIG = {
     { name: "Old Buckenham",  lat: 52.5074, lon:  1.0375 }
   ],
 
-  // Road times from home to each of these.
+  // Road times from home to each of these, from Google through Make.
+  // g is the place's number in the Make scenario, which holds the addresses.
   // greenMax / amberMax are drive-time thresholds in minutes: at or under
   // greenMax shows green, up to amberMax shows amber, beyond shows red.
   travel: [
-    { name: "Solent Airport",  lat: 50.8139, lon: -1.1863, greenMax: 35,  amberMax: 50  },
-    { name: "Old Buckenham",   lat: 52.5074, lon:  1.0375, greenMax: 235, amberMax: 265 },
-    { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460, greenMax: 12,  amberMax: 20  }
+    { name: "Solent Airport",  lat: 50.8139, lon: -1.1863, greenMax: 35,  amberMax: 50, g:0 },
+    { name: "Old Buckenham",   lat: 52.5074, lon:  1.0375, greenMax: 235, amberMax: 265, g:2 },
+    { name: "Goodwood Hotel",  lat: 50.8746, lon: -0.7460, greenMax: 12,  amberMax: 20, g:1 }
   ],
 
   // Diary feed is NOT held here (this page is public). The frame passes the feed

@@ -301,10 +301,39 @@
     var ln=evLoc(e); var loc=ln?'<div class="ev-loc">'+esc(ln)+'</div>':'';
     return '<div class="event"><div class="ev-time">'+time+'</div><div class="ev-body"><div class="ev-title">'+esc(e.subject||"(no title)")+'</div>'+loc+'</div></div>';
   }
+
+  // ---------- Diary fetch schedule (keeps Make credits down) ----------
+  // The diary is fetched from Make only at 06:00 and 18:00 UK time. The last
+  // fetch is kept on the frame, so a reload or reboot uses it rather than
+  // fetching again.
+  var FEED_SLOTS=[6,18], FEED_CACHE="hb_feed_cache", FEED_TRY=0;
+  function ukHourOf(ms){
+    var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false}).format(new Date(ms)),10);
+    return h%24;
+  }
+  function lastSlot(){
+    var h0=Math.floor(Date.now()/3600000)*3600000;
+    for(var i=0;i<26;i++){ var t=h0-i*3600000; if(FEED_SLOTS.indexOf(ukHourOf(t))>=0) return t; }
+    return 0;
+  }
+  function feedCache(){ try{ return JSON.parse(localStorage.getItem(FEED_CACHE)||"null"); }catch(e){ return null; } }
+  function feedStale(){ var c=feedCache(); return !c || !c.t || c.t<lastSlot(); }
+  function getFeed(force){
+    var c=feedCache();
+    if(!force && c && c.d && !feedStale()) return Promise.resolve(c.d);
+    // after a failed fetch, wait 30 minutes before trying again
+    if(!force && Date.now()-FEED_TRY<30*60*1000) return c&&c.d ? Promise.resolve(c.d) : Promise.reject(new Error("wait"));
+    FEED_TRY=Date.now();
+    var url=diaryFeedUrl();
+    return fetch(url,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
+      try{ localStorage.setItem(FEED_CACHE,JSON.stringify({t:Date.now(),d:data})); }catch(e){}
+      return data;
+    }).catch(function(err){ if(c && c.d) return c.d; throw err; });
+  }
   function loadToday(){
     var box=el("today"), url=diaryFeedUrl();
     if(!url){ box.innerHTML='<div class="empty">Diary feed not connected yet.</div>'; return; }
-    fetch(url,{cache:"no-store"}).then(function(r){return r.json();}).then(function(data){
+    getFeed(false).then(function(data){
       var events=(data&&data.events)?data.events:(data&&data.value)?data.value:(Array.isArray(data)?data:[]);
       var todays=events.filter(isToday).sort(function(a,b){return evDate(evStart(a))-evDate(evStart(b));});
       if(!todays.length){ box.innerHTML='<div class="empty">Nothing in the diary '+(MODE===1?"tomorrow":"today")+'.</div>'; return; }
@@ -313,7 +342,7 @@
   }
 
   // ---------- refresh ----------
-  setInterval(loadToday, 15*60*1000);
+  setInterval(function(){ if(feedStale()) loadToday(); }, 60*1000);
   setInterval(loadWeather, 30*60*1000);
   setInterval(loadTravel, 30*60*1000);
   loadWeather(); loadTravel(); applyMode();

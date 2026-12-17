@@ -259,18 +259,16 @@
 
   // ---------- Travel (Google, in live traffic, through the Make feed) ----------
   // The Google key is held in Make, never here: this page is public. The times
-  // are fetched only at 07:00 and 17:00 UK time, to keep Make credits down, and
+  // are fetched only at 07:30, 08:00 and 18:00 UK time, to keep Make credits down, and
   // kept on the frame, so a reload does not fetch again.
-  var TR_SLOTS=[7,17], TR_CACHE="hb_travel_cache", TR_TRY=0;
-  function trHour(ms){
-    return parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false}).format(new Date(ms)),10)%24;
-  }
+  // From 18:00 until the morning check only Goodwood is shown.
+  var TR_SLOTS=["07:30","08:00","18:00"], TR_EVENING="18:00", TR_CACHE="hb_travel_cache", TR_TRY=0;
   function trClock(ms){
     return new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)).replace(/^24/,"00");
   }
   function trLastSlot(){
-    var h0=Math.floor(Date.now()/3600000)*3600000;
-    for(var i=0;i<26;i++){ var t=h0-i*3600000; if(TR_SLOTS.indexOf(trHour(t))>=0) return t; }
+    var h0=Math.floor(Date.now()/1800000)*1800000;
+    for(var i=0;i<52;i++){ var t=h0-i*1800000; if(TR_SLOTS.indexOf(trClock(t))>=0) return t; }
     return 0;
   }
   function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_CACHE)||"null"); }catch(e){ return null; } }
@@ -280,7 +278,8 @@
     var c=trCache(), age=c?Date.now()-c.t:Infinity;
     var ok=c&&c.d&&age<15*3600000;   // a missed fetch: show a dash, not an old time
     el("trwhen").textContent=ok?", traffic at "+trClock(c.t):"";
-    el("travel").innerHTML=(CFG.travel||[]).map(function(dd){
+    var evening=trClock(trLastSlot())===TR_EVENING;
+    el("travel").innerHTML=(CFG.travel||[]).filter(function(dd){return !evening||dd.g===1;}).map(function(dd){
       var e=ok?c.d[dd.g]:null, fig="—";
       if(e){
         var mins=Math.round(e.s/60), cls=(mins<=dd.greenMax)?"g":(mins<=dd.amberMax)?"a":"r";

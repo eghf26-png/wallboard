@@ -259,22 +259,26 @@
 
   // ---------- Travel (Google, in live traffic, through the Make feed) ----------
   // The Google key is held in Make, never here: this page is public. The times
-  // are fetched hourly between 06:00 and 20:00 UK time, and kept on
-  // the frame, so a reload does not fetch again (Make credits, Google free limit).
-  var TR_HOURS=[[6,20]], TR_STEP=60*60*1000, TR_CACHE="hb_travel_cache", TR_TRY=0;
+  // are fetched only at 07:00 and 17:00 UK time, to keep Make credits down, and
+  // kept on the frame, so a reload does not fetch again.
+  var TR_SLOTS=[7,17], TR_CACHE="hb_travel_cache", TR_TRY=0;
   function trHour(ms){
     return parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false}).format(new Date(ms)),10)%24;
   }
   function trClock(ms){
     return new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)).replace(/^24/,"00");
   }
-  function trOpen(){ var h=trHour(Date.now()); return TR_HOURS.some(function(w){return h>=w[0]&&h<w[1];}); }
+  function trLastSlot(){
+    var h0=Math.floor(Date.now()/3600000)*3600000;
+    for(var i=0;i<26;i++){ var t=h0-i*3600000; if(TR_SLOTS.indexOf(trHour(t))>=0) return t; }
+    return 0;
+  }
   function trCache(){ try{ return JSON.parse(localStorage.getItem(TR_CACHE)||"null"); }catch(e){ return null; } }
   function fmtMiles(m){var mi=m/1609.34; return (mi<10? mi.toFixed(1): Math.round(mi))+" mi";}
   function fmtDur(s){var m=Math.round(s/60); if(m<60) return m+" min"; return Math.floor(m/60)+" hr "+(m%60)+" min";}
   function drawTravel(){
     var c=trCache(), age=c?Date.now()-c.t:Infinity;
-    var ok=c&&c.d&&age<(trOpen()?3:14)*3600000;   // older than this says nothing about the road now
+    var ok=c&&c.d&&age<15*3600000;   // a missed fetch: show a dash, not an old time
     el("trwhen").textContent=ok?", traffic at "+trClock(c.t):"";
     el("travel").innerHTML=(CFG.travel||[]).map(function(dd){
       var e=ok?c.d[dd.g]:null, fig="—";
@@ -287,8 +291,8 @@
   }
   function loadTravel(){
     drawTravel();
-    var now=Date.now(), c=trCache(), slot=Math.floor(now/TR_STEP)*TR_STEP, url=diaryFeedUrl();
-    if(!url || !trOpen() || (c&&c.t>=slot) || now-TR_TRY<10*60*1000) return;
+    var now=Date.now(), c=trCache(), url=diaryFeedUrl();
+    if(!url || (c&&c.t>=trLastSlot()) || now-TR_TRY<30*60*1000) return;
     TR_TRY=now;
     fetch(url+(url.indexOf("?")>=0?"&":"?")+"traffic=1",{cache:"no-store"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status); return r.json();

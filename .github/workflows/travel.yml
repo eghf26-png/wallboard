@@ -1,9 +1,9 @@
 name: Road times
 on:
   workflow_dispatch:
-  schedule:            # UTC. Both hours, so that it is right in GMT and in BST; the script skips the wrong one.
-    - cron: "8 6,7 * * *"
-    - cron: "38 16,17 * * *"
+  schedule:            # UTC. One hour more than needed, so that it is right in GMT and in BST; the script skips the wrong one.
+    - cron: "28 5,6,7 * * *"
+    - cron: "28 16,17 * * *"
 permissions:
   contents: write
 concurrency:
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   travel:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Fetch road times

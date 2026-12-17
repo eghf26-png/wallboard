@@ -197,7 +197,7 @@
     el("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
     el("date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
   }
-  setInterval(tick,1000); tick();
+  setInterval(tick,1000);   // the first tick is at the end, once all is set up
 
   // ---------- Weather icons ----------
   var WX = {
@@ -248,13 +248,11 @@
   }
 
   // ---------- Travel (Google, in live traffic) ----------
-  // GitHub Actions asks Google at 07:30, 08:00 and 18:00 UK time, for free, and
-  // saves travel.json on the branch "travel" (see .github/travel.py). Reading it
-  // costs nothing. Make is only the backup: if there is no file, or no new one 25
-  // minutes after the time, the board asks Make, which costs 3 credits.
-  // No key is ever held here: this page is public.
+  // GitHub Actions asks Google at 07:00, 07:30, 08:00 and 18:00 UK time, for free,
+  // and saves travel.json on the branch "travel" (see .github/travel.py). Make is
+  // not used for this at all. No key is ever held here: this page is public.
   // From 18:00 until the morning check only Goodwood is shown.
-  var TR_SLOTS=["07:30","08:00","18:00"], TR_EVENING="18:00", TR_CACHE="hb_travel_cache", TR_TRY=0;
+  var TR_SLOTS=["07:00","07:30","08:00","18:00"], TR_EVENING="18:00", TR_CACHE="hb_travel_cache", TR_TRY=0;
   var TR_FILE="https://raw.githubusercontent.com/eghf26-png/wallboard/travel/travel.json";
   function trClock(ms){
     return new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)).replace(/^24/,"00");
@@ -287,29 +285,29 @@
   }
   function loadTravel(){
     drawTravel();
-    var c=trCache(), slot=trLastSlot();
+    var now=Date.now(), c=trCache(), slot=trLastSlot();
     if(c&&c.t>=slot) return;
-    fetch(TR_FILE+"?m="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){
-      if(r.status===404) return null;
+    if(now-TR_TRY<(now-slot<30*60*1000?50:290)*1000) return;   // every minute at first, then every 5
+    TR_TRY=now;
+    fetch(TR_FILE+"?m="+Math.floor(now/60000),{cache:"no-store"}).then(function(r){
       if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
     }).then(function(f){
-      if(f&&f.t>=slot&&f.d) keepTravel(f.t,f.d);
-      else if(!f||Date.now()-slot>25*60*1000) travelFromMake();
-    }).catch(function(){ if(Date.now()-slot>25*60*1000) travelFromMake(); });
-  }
-  function travelFromMake(){
-    var now=Date.now(), url=diaryFeedUrl(), c=trCache();
-    if(!url || (c&&c.t>=trLastSlot()) || now-TR_TRY<30*60*1000) return;
-    TR_TRY=now;
-    fetch(url+(url.indexOf("?")>=0?"&":"?")+"traffic=1",{cache:"no-store"}).then(function(r){
-      if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
-    }).then(function(list){
-      var d={}, n=0;
-      list.forEach(function(e){ var s=parseFloat(e.duration); if(s>0){ d[e.destinationIndex||0]={s:s,m:e.distanceMeters||0}; n++; } });
-      if(!n) throw new Error("no times");
-      TR_TRY=0; keepTravel(Date.now(),d);
+      if(f&&f.d&&f.t>(c?c.t:0)) keepTravel(f.t,f.d);
     }).catch(function(){});
   }
+
+  // ---------- Self-update ----------
+  // Once an hour the page looks for a newer copy of itself on GitHub, and reloads
+  // if BUILD differs. Change BUILD with every change to this page.
+  var BUILD="2026-12-17c";
+  setInterval(function(){
+    fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status); return r.text();
+    }).then(function(h){
+      var m=/var BUILD="([^"]+)"/.exec(h);
+      if(m&&m[1]!==BUILD) location.reload(true);
+    }).catch(function(){});
+  }, 60*60*1000);
 
   // ---------- Diary feed (today only) ----------
   function evStart(e){return (e.start&&e.start.dateTime)?e.start.dateTime:e.start;}
@@ -388,7 +386,7 @@
   setInterval(function(){ if(feedStale()) loadToday(); }, 60*1000);
   setInterval(loadWeather, 30*60*1000);
   setInterval(loadTravel, 60*1000);
-  loadWeather(); loadTravel(); applyMode();
+  loadWeather(); loadTravel(); tick();
 })();
 </script>
 </body>

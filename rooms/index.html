@@ -20,9 +20,11 @@
   .wrap{display:flex;flex-direction:column;height:100vh;padding:calc(26px*var(--s)) calc(34px*var(--s)) calc(20px*var(--s))}
   header{display:flex;align-items:center;justify-content:space-between}
   header .logo{height:calc(70px*var(--s));width:auto;display:block}
-  header .clock{font-size:calc(84px*var(--s));font-weight:600;line-height:1;letter-spacing:.01em}
-  .roomname{font-size:calc(58px*var(--s));font-weight:600;line-height:1.05;margin:calc(18px*var(--s)) 0 calc(2px*var(--s))}
-  .building{font-size:calc(17px*var(--s));font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--sky-pale)}
+  header .logo2{height:calc(70px*var(--s));width:auto;display:block}
+  header .clock{font-size:calc(84px*var(--s));font-weight:600;line-height:1;letter-spacing:.01em;text-align:center}
+  .band{background:var(--sky-pale);color:var(--navy);border-radius:calc(14px*var(--s));margin-top:calc(20px*var(--s));padding:calc(16px*var(--s)) calc(30px*var(--s))}
+  .roomname{font-size:calc(54px*var(--s));font-weight:700;line-height:1.05}
+  .building{font-size:calc(18px*var(--s));font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-top:calc(4px*var(--s))}
 
   .status{border-radius:calc(14px*var(--s));margin:calc(20px*var(--s)) 0;padding:calc(28px*var(--s)) calc(34px*var(--s));background:var(--free)}
   .status.busy{background:var(--busy)}
@@ -68,9 +70,12 @@
     <header>
       <img class="logo" src="solent-white.png" alt="Solent Airport">
       <div class="clock" id="clock">--:--</div>
+      <img class="logo2" src="eghf-white.png" alt="EGHF">
     </header>
-    <div class="roomname" id="roomname">Room</div>
-    <div class="building" id="building"></div>
+    <div class="band">
+      <div class="roomname" id="roomname">Room</div>
+      <div class="building" id="building"></div>
+    </div>
 
     <div class="status" id="status">
       <div class="big" id="statusbig">&mdash;</div>

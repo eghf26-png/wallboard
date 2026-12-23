@@ -37,8 +37,8 @@
     color:var(--sky-pale);margin-bottom:calc(8px*var(--s))}
   .list{flex:1;min-height:0;overflow-y:auto}
   .list::-webkit-scrollbar{width:8px}.list::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}
-  .slot{display:flex;align-items:baseline;gap:calc(18px*var(--s));padding:calc(13px*var(--s)) 0;border-bottom:1px solid var(--border)}
-  .slot .time{flex:0 0 auto;width:calc(150px*var(--s));font-size:calc(22px*var(--s));font-weight:500;color:var(--sky)}
+  .slot{display:flex;align-items:baseline;padding:calc(13px*var(--s)) 0;border-bottom:1px solid var(--border)}
+  .slot .time{flex:0 0 auto;width:calc(150px*var(--s));margin-right:calc(18px*var(--s));font-size:calc(22px*var(--s));font-weight:500;color:var(--sky)}
   .slot .what{font-size:calc(22px*var(--s));color:var(--white)}
   .slot.past{opacity:.45}
   .slot.now .time{color:var(--white)}
@@ -47,10 +47,15 @@
   footer{display:flex;justify-content:space-between;align-items:center;margin-top:calc(14px*var(--s));
     color:var(--sky-pale);font-size:calc(15px*var(--s))}
   .msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
-    gap:calc(20px*var(--s));text-align:center;padding:40px;background:var(--navy)}
+    text-align:center;padding:40px;background:var(--navy)}
   .msg img{height:60px}.msg p{color:var(--sky-pale);max-width:560px;font-size:20px}
   .btn{font-family:inherit;font-size:20px;font-weight:600;color:var(--white);background:var(--blue);
     border:none;border-radius:4px;padding:16px 34px;cursor:pointer}
+  .msg img,.msg p{margin:calc(10px*var(--s)) 0}
+  .book{display:block;width:100%;margin-top:calc(22px*var(--s));font-family:inherit;font-size:calc(34px*var(--s));font-weight:700;
+    color:var(--free-deep);background:var(--white);border:none;border-radius:calc(10px*var(--s));padding:calc(22px*var(--s)) 0;cursor:pointer}
+  .book:disabled{opacity:.6}
+  .note{font-size:calc(18px*var(--s));margin-top:calc(10px*var(--s));color:rgba(255,255,255,.9);min-height:calc(22px*var(--s))}
   .hidden{display:none!important}
 </style>
 </head>
@@ -64,22 +69,18 @@
     <div class="building" id="building"></div>
 
     <div class="status" id="status">
-      <div class="big" id="statusbig">—</div>
+      <div class="big" id="statusbig">&mdash;</div>
       <div class="sub" id="statussub"></div>
-      <div class="meet hidden" id="statusmeet"></div>
+      <button class="book hidden" id="bookbtn">Book for 1 hour now</button>
+      <div class="note" id="note"></div>
     </div>
 
-    <div class="today-h">Today</div>
-    <div class="list" id="list"><div class="empty">Loading…</div></div>
+    <div class="today-h">Coming up</div>
+    <div class="list" id="list"><div class="empty">Loading...</div></div>
 
     <footer><span id="foot-date"></span><span id="foot-upd"></span></footer>
   </div>
 
-  <div class="msg hidden" id="signin">
-    <img src="solent-white.svg" alt="Solent Airport">
-    <p id="si-msg">Sign in with a Microsoft 365 account to show room availability.</p>
-    <button class="btn" id="si-btn">Sign in</button>
-  </div>
   <div class="msg hidden" id="noroom">
     <img src="solent-white.svg" alt="Solent Airport">
     <p id="nr-msg">This screen has not been told which room it is yet.</p>
@@ -90,123 +91,116 @@
 (function(){
   "use strict";
   var CFG = window.ROOM_CONFIG || {};
-  var clientId = CFG.clientId || "";
-  var tenantId = CFG.tenantId || "common";
-  var tz = CFG.timezone || "GMT Standard Time";
-  var authority = "https://login.microsoftonline.com/" + tenantId;
-  var redirectUri = window.location.origin + window.location.pathname;
-  var SCOPES = ["openid","profile","offline_access","User.Read","Calendars.Read"];
-  var GRAPH = "https://graph.microsoft.com/v1.0";
-  var TOK = "rm_tok_v1";
+  var KEYS = {feed:"rm_feed", k:"rm_k"};
+  var POLL_MIN = 10;          // minutes between asking the booking system (saves Make credits)
+  var OPEN_FROM = 6, OPEN_TO = 20;   // UK hours the sign is live
+  var MIN_BOOK = 10;          // shortest booking offered, minutes
 
   function el(id){return document.getElementById(id);}
   function pad(n){return (n<10?"0":"")+n;}
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
-  function hhmm(d){return pad(d.getHours())+":"+pad(d.getMinutes());}
-  function parseLocal(s){var m=String(s).split(/[-T:\.]/);return new Date(+m[0],+m[1]-1,+m[2],+m[3]||0,+m[4]||0,+m[5]||0);}
+  function store(n,v){try{localStorage.setItem(n,v);}catch(e){}}
+  function read(n){try{return localStorage.getItem(n);}catch(e){return null;}}
 
-  // which room
+  var fmtHM=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  var fmtH=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false});
+  function hhmm(d){return fmtHM.format(d).replace("24:","00:");}
+  function ukHour(d){return parseInt(fmtH.format(d),10)%24;}
+  function parseUTC(s){var m=String(s).split(/[-T:\.]/);return new Date(Date.UTC(+m[0],+m[1]-1,+m[2],+m[3]||0,+m[4]||0,+m[5]||0));}
+  function iso(d){return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+":00";}
+
+  // which room, and the feed (kept out of the public repo: passed in the Fully start URL, then remembered)
   var qs=new URLSearchParams(window.location.search);
   var slug=qs.get("room")||"";
   var room=(CFG.rooms||{})[slug]||null;
+  if(qs.get("feed")){store(KEYS.feed,qs.get("feed"));}
+  if(qs.get("k")){store(KEYS.k,qs.get("k"));}
+  var FEED=read(KEYS.feed)||"", KEY=read(KEYS.k)||"";
+
+  var slots=[], haveData=false, busyBooking=false;
 
   function tick(){var d=new Date();el("clock").textContent=hhmm(d);
-    el("foot-date").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
-  setInterval(tick,1000);tick();
+    el("foot-date").textContent=d.toLocaleDateString("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long",year:"numeric"});}
 
-  // ---------- PKCE ----------
-  function b64url(b){var s="";for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
-  function randStr(){var a=new Uint8Array(32);crypto.getRandomValues(a);return b64url(a);}
-  function sha256b64(str){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(str)).then(function(b){return b64url(new Uint8Array(b));});}
-  function store(n,v){try{localStorage.setItem(n,v);}catch(e){}}
-  function read(n){try{return localStorage.getItem(n);}catch(e){return null;}}
-  function getTok(){try{return JSON.parse(read(TOK)||"{}");}catch(e){return {};}}
-  function saveTok(t){var c=getTok();store(TOK,JSON.stringify({a:t.access_token,r:t.refresh_token||c.r,exp:Date.now()+((t.expires_in?t.expires_in:3600)-120)*1000}));}
-  function login(){var v=randStr(),st=randStr();store("rm_verifier",v);store("rm_state",st);
-    sha256b64(v).then(function(ch){window.location.href=authority+"/oauth2/v2.0/authorize?client_id="+encodeURIComponent(clientId)+
-      "&response_type=code&redirect_uri="+encodeURIComponent(redirectUri)+"&response_mode=query&scope="+encodeURIComponent(SCOPES.join(" "))+
-      "&state="+encodeURIComponent(st)+"&code_challenge="+encodeURIComponent(ch)+"&code_challenge_method=S256&prompt=select_account";});}
-  function tokenReq(body){return fetch(authority+"/oauth2/v2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:body});}
-  function exchangeCode(code){var v=read("rm_verifier");
-    return tokenReq("client_id="+encodeURIComponent(clientId)+"&grant_type=authorization_code&code="+encodeURIComponent(code)+
-      "&redirect_uri="+encodeURIComponent(redirectUri)+"&code_verifier="+encodeURIComponent(v)+"&scope="+encodeURIComponent(SCOPES.join(" ")))
-      .then(function(r){return r.text().then(function(t){if(!r.ok)throw new Error("Token "+r.status+": "+t);saveTok(JSON.parse(t));});});}
-  function refresh(){var c=getTok();if(!c.r)return Promise.resolve(false);
-    return tokenReq("client_id="+encodeURIComponent(clientId)+"&grant_type=refresh_token&refresh_token="+encodeURIComponent(c.r)+
-      "&redirect_uri="+encodeURIComponent(redirectUri)+"&scope="+encodeURIComponent(SCOPES.join(" ")))
-      .then(function(r){if(!r.ok)return false;return r.json().then(function(t){saveTok(t);return true;});}).catch(function(){return false;});}
-  function getToken(){var c=getTok();if(c.a&&c.exp&&Date.now()<c.exp)return Promise.resolve(c.a);return refresh().then(function(ok){return ok?getTok().a:null;});}
+  function feedUrl(extra){return FEED+(FEED.indexOf("?")<0?"?":"&")+"k="+encodeURIComponent(KEY)+(extra||"");}
 
-  // ---------- availability via getSchedule ----------
-  function dayWindow(){var n=new Date();var s=new Date(n.getFullYear(),n.getMonth(),n.getDate(),0,0,0);var e=new Date(n.getFullYear(),n.getMonth(),n.getDate(),23,59,59);
-    function f(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());}
-    return {s:f(s),e:f(e)};}
-  function loadRoom(){
-    getToken().then(function(token){
-      if(!token){login();return;}
-      var w=dayWindow();
-      var body={schedules:[room.upn],startTime:{dateTime:w.s,timeZone:tz},endTime:{dateTime:w.e,timeZone:tz},availabilityViewInterval:30};
-      fetch(GRAPH+"/me/calendar/getSchedule",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json","Prefer":'outlook.timezone="'+tz+'"'},body:JSON.stringify(body)})
-        .then(function(r){if(r.status===401){store(TOK,"{}");login();return null;}return r.json();})
-        .then(function(d){if(!d)return;render((d.value&&d.value[0]&&d.value[0].scheduleItems)||[]);})
-        .catch(function(){});
-    });
-  }
-
-  function render(items){
-    // keep only busy-type, sort, build Date objects
-    var slots=items.filter(function(it){var s=(it.status||"").toLowerCase();return s==="busy"||s==="tentative"||s==="oof";})
-      .map(function(it){return {start:parseLocal(it.start.dateTime),end:parseLocal(it.end.dateTime),
-        subject:(CFG.showSubjects&&it.subject)?it.subject:"Booked",status:(it.status||"").toLowerCase()};})
+  function setSlots(items){
+    slots=(items||[]).filter(function(it){return !it.isCancelled&&String(it.showAs||"busy").toLowerCase()!=="free";})
+      .map(function(it){return {start:parseUTC(it.start.dateTime),end:parseUTC(it.end.dateTime)};})
       .sort(function(a,b){return a.start-b.start;});
-    var now=new Date();
-    var current=null,next=null;
-    for(var i=0;i<slots.length;i++){var sl=slots[i];if(sl.start<=now&&now<sl.end){current=sl;}else if(sl.start>now&&!next){next=sl;}}
-
-    var st=el("status"),big=el("statusbig"),sub=el("statussub"),meet=el("statusmeet");
-    if(current){
-      st.className="status busy"; big.textContent="In use";
-      sub.textContent="Until "+hhmm(current.end)+(next?"":"");
-      if(CFG.showSubjects&&current.subject&&current.subject!=="Booked"){meet.textContent=current.subject;meet.classList.remove("hidden");}
-      else{meet.classList.add("hidden");}
-    } else {
-      st.className="status"; big.textContent="Available";
-      if(next){ sub.textContent="Free until "+hhmm(next.start); }
-      else { sub.textContent="Free for the rest of the day"; }
-      meet.classList.add("hidden");
-    }
-
-    var box=el("list");
-    if(!slots.length){box.innerHTML='<div class="empty">No bookings today.</div>';}
-    else{
-      box.innerHTML=slots.map(function(sl){
-        var cls=(sl.end<now)?"past":(sl.start<=now&&now<sl.end?"now":"");
-        return '<div class="slot '+cls+'"><span class="time">'+hhmm(sl.start)+'\u2013'+hhmm(sl.end)+'</span><span class="what">'+esc(sl.subject)+'</span></div>';
-      }).join("");
-    }
-    el("foot-upd").textContent="Updated "+hhmm(now);
+    haveData=true;
   }
+
+  function load(){
+    if(!FEED||!KEY){return;}
+    fetch(feedUrl("&t="+Date.now()))
+      .then(function(r){if(!r.ok)throw new Error("feed "+r.status);return r.json();})
+      .then(function(d){setSlots(d.value||[]);el("foot-upd").textContent="Updated "+hhmm(new Date());render();})
+      .catch(function(){el("foot-upd").textContent="Cannot reach the booking system";});
+  }
+
+  function render(){
+    if(!haveData){return;}
+    var now=new Date(),current=null,next=null,i;
+    for(i=0;i<slots.length;i++){var sl=slots[i];
+      if(sl.end<=now){continue;}
+      if(sl.start<=now){ if(!current||sl.end>current.end){current=sl;} }
+      else if(!next){next=sl;}
+    }
+    if(current){ // chain back-to-back bookings so "until" is when it is really free
+      var moved=true;while(moved){moved=false;for(i=0;i<slots.length;i++){if(slots[i].start<=current.end&&slots[i].end>current.end){current={start:current.start,end:slots[i].end};moved=true;}}}
+      next=null;for(i=0;i<slots.length;i++){if(slots[i].start>=current.end){next=slots[i];break;}}
+    }
+    var st=el("status"),big=el("statusbig"),sub=el("statussub"),btn=el("bookbtn"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
+    if(current){
+      st.className="status busy";big.textContent="In use";sub.textContent="Until "+hhmm(current.end);btn.classList.add("hidden");
+    } else {
+      st.className="status";big.textContent="Available";
+      sub.textContent=next?("Free until "+hhmm(next.start)):"Free for the rest of the day";
+      var base=new Date(Math.floor(now.getTime()/60000)*60000);
+      var mins=next?Math.floor((next.start-base)/60000):60;
+      if(mins>60){mins=60;}
+      if(open&&mins>=MIN_BOOK&&!busyBooking){
+        var endAt=new Date(base.getTime()+mins*60000);
+        btn.textContent=(mins===60)?"Book for 1 hour now":"Book now until "+hhmm(endAt);
+        btn.setAttribute("data-end",String(endAt.getTime()));
+        btn.classList.remove("hidden");btn.disabled=false;btn.setAttribute("data-mins",String(mins));
+      } else {btn.classList.add("hidden");}
+    }
+    var box=el("list");
+    if(!slots.length){box.innerHTML='<div class="empty">No more bookings today.</div>';}
+    else{box.innerHTML=slots.filter(function(s){return s.end>now;}).map(function(s){
+      return '<div class="slot'+(s.start<=now?' now':'')+'"><span class="time">'+hhmm(s.start)+'\u2013'+hhmm(s.end)+'</span><span class="what">Booked</span></div>';}).join("")||'<div class="empty">No more bookings today.</div>';}
+  }
+
+  function book(){
+    var btn=el("bookbtn"),endMs=parseInt(btn.getAttribute("data-end")||"0",10);
+    if(!endMs||busyBooking){return;}
+    busyBooking=true;btn.disabled=true;el("note").textContent="Booking...";
+    var s=new Date();s.setSeconds(0,0);var e=new Date(endMs);
+    if(e-s<MIN_BOOK*60000){busyBooking=false;btn.disabled=false;el("note").textContent="Too close to the next booking.";load();return;}
+    fetch(feedUrl("&book=1&start="+encodeURIComponent(iso(s))+"&end="+encodeURIComponent(iso(e))))
+      .then(function(r){if(!r.ok)throw new Error("book "+r.status);return r.text();})
+      .then(function(){slots.push({start:s,end:e});slots.sort(function(a,b){return a.start-b.start;});
+        el("note").textContent="Booked until "+hhmm(e);busyBooking=false;render();
+        setTimeout(load,15000);setTimeout(function(){el("note").textContent="";},60000);})
+      .catch(function(){busyBooking=false;el("note").textContent="Could not book. Please try again or use Outlook.";render();});
+  }
+
+  function poll(){var h=ukHour(new Date());if(h>=OPEN_FROM&&h<OPEN_TO){load();}}
 
   function start(){
-    el("signin").classList.add("hidden"); el("wrap").classList.remove("hidden");
-    el("roomname").textContent=room.name; el("building").textContent=room.building;
-    loadRoom(); setInterval(loadRoom,60000);
+    el("wrap").classList.remove("hidden");
+    el("roomname").textContent=room.name;el("building").textContent=room.building;
+    el("bookbtn").addEventListener("click",book);
+    load();setInterval(poll,POLL_MIN*60000);setInterval(render,15000);
   }
 
-  el("si-btn").addEventListener("click",login);
-
-  (function boot(){
-    if(!room){ el("noroom").classList.remove("hidden"); return; }
-    document.title=room.name;
-    if(!clientId){ el("si-msg").textContent="No Microsoft sign-in details configured."; el("signin").classList.remove("hidden"); return; }
-    if(qs.get("code")){
-      if(qs.get("state")!==read("rm_state")){ el("si-msg").textContent="Sign-in state mismatch, please try again."; el("signin").classList.remove("hidden"); return; }
-      exchangeCode(qs.get("code")).then(function(){ history.replaceState({},"",redirectUri+"?room="+encodeURIComponent(slug)); start();
-      }).catch(function(e){ el("si-msg").textContent=(e.message||String(e)).slice(0,300); el("signin").classList.remove("hidden"); });
-      return;
-    }
-    var c=getTok(); if(c.a||c.r){ start(); } else { el("signin").classList.remove("hidden"); }
-  })();
+  setInterval(tick,1000);tick();
+  if(!room){el("noroom").classList.remove("hidden");return;}
+  document.title=room.name;
+  if(!FEED||!KEY){el("nr-msg").textContent="This screen has not been given its booking feed yet.";el("noroom").classList.remove("hidden");return;}
+  start();
 })();
 </script>
 </body>

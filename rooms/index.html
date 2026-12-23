@@ -28,6 +28,9 @@
   .status{border-radius:calc(14px*var(--s));margin:calc(26px*var(--s)) 0;padding:calc(34px*var(--s)) calc(34px*var(--s));
     background:var(--free);box-shadow:none}
   .status.busy{background:var(--busy)}
+  .status.session{background:var(--blue)}
+  .timer{font-size:calc(54px*var(--s));font-weight:600;margin-top:calc(12px*var(--s));letter-spacing:.02em}
+  .meet{font-size:calc(24px*var(--s));font-weight:500;margin-top:calc(14px*var(--s));padding-top:calc(14px*var(--s));border-top:1px solid rgba(255,255,255,.35)}
   .status .big{font-size:calc(66px*var(--s));font-weight:700;line-height:1;letter-spacing:.01em}
   .status .sub{font-size:calc(30px*var(--s));font-weight:400;margin-top:calc(12px*var(--s));color:rgba(255,255,255,.95)}
   .status .meet{font-size:calc(24px*var(--s));font-weight:500;margin-top:calc(14px*var(--s));
@@ -71,6 +74,8 @@
     <div class="status" id="status">
       <div class="big" id="statusbig">&mdash;</div>
       <div class="sub" id="statussub"></div>
+      <div class="timer hidden" id="timer"></div>
+      <div class="meet hidden" id="statusmeet"></div>
       <button class="book hidden" id="bookbtn">Book for 1 hour now</button>
       <div class="note" id="note"></div>
     </div>
@@ -126,7 +131,7 @@
 
   function setSlots(items){
     slots=(items||[]).filter(function(it){return !it.isCancelled&&String(it.showAs||"busy").toLowerCase()!=="free";})
-      .map(function(it){return {start:parseUTC(it.start.dateTime),end:parseUTC(it.end.dateTime)};})
+      .map(function(it){return {start:parseUTC(it.start.dateTime),end:parseUTC(it.end.dateTime),subject:String(it.subject||"")};})
       .sort(function(a,b){return a.start-b.start;});
     haveData=true;
   }
@@ -139,6 +144,15 @@
       .catch(function(){el("foot-upd").textContent="Cannot reach the booking system";});
   }
 
+  var curSession=null;
+  function isWalk(sl){return /^walk-up use/i.test(sl.subject||"");}
+  function fmtLeft(ms){if(ms<0)ms=0;var t=Math.floor(ms/1000),m=Math.floor(t/60),x=t%60;return pad(m)+":"+pad(x);}
+  function updateTimer(){
+    if(!curSession){return;}
+    var left=curSession.end-new Date();
+    el("timer").textContent=fmtLeft(left)+" left";
+    if(left<=0){curSession=null;render();}
+  }
   function render(){
     if(!haveData){return;}
     var now=new Date(),current=null,next=null,i;
@@ -147,13 +161,15 @@
       if(sl.start<=now){ if(!current||sl.end>current.end){current=sl;} }
       else if(!next){next=sl;}
     }
-    if(current){ // chain back-to-back bookings so "until" is when it is really free
-      var moved=true;while(moved){moved=false;for(i=0;i<slots.length;i++){if(slots[i].start<=current.end&&slots[i].end>current.end){current={start:current.start,end:slots[i].end};moved=true;}}}
-      next=null;for(i=0;i<slots.length;i++){if(slots[i].start>=current.end){next=slots[i];break;}}
-    }
-    var st=el("status"),big=el("statusbig"),sub=el("statussub"),btn=el("bookbtn"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
-    if(current){
-      st.className="status busy";big.textContent="In use";sub.textContent="Until "+hhmm(current.end);btn.classList.add("hidden");
+    var st=el("status"),big=el("statusbig"),sub=el("statussub"),btn=el("bookbtn"),meet=el("statusmeet"),tm=el("timer"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
+    curSession=null;tm.classList.add("hidden");meet.classList.add("hidden");
+    if(current&&isWalk(current)){
+      curSession=current;st.className="status session";big.textContent="Your session";
+      sub.textContent="Booked here until "+hhmm(current.end);tm.classList.remove("hidden");updateTimer();btn.classList.add("hidden");
+    } else if(current){
+      st.className="status busy";big.textContent="In use";sub.textContent="Until "+hhmm(current.end);
+      if(current.subject){meet.textContent=current.subject;meet.classList.remove("hidden");}
+      btn.classList.add("hidden");
     } else {
       st.className="status";big.textContent="Available";
       sub.textContent=next?("Free until "+hhmm(next.start)):"Free for the rest of the day";
@@ -164,13 +180,13 @@
         var endAt=new Date(base.getTime()+mins*60000);
         btn.textContent=(mins===60)?"Book for 1 hour now":"Book now until "+hhmm(endAt);
         btn.setAttribute("data-end",String(endAt.getTime()));
-        btn.classList.remove("hidden");btn.disabled=false;btn.setAttribute("data-mins",String(mins));
+        btn.classList.remove("hidden");btn.disabled=false;
       } else {btn.classList.add("hidden");}
     }
-    var box=el("list");
-    if(!slots.length){box.innerHTML='<div class="empty">No more bookings today.</div>';}
-    else{box.innerHTML=slots.filter(function(s){return s.end>now;}).map(function(s){
-      return '<div class="slot'+(s.start<=now?' now':'')+'"><span class="time">'+hhmm(s.start)+'\u2013'+hhmm(s.end)+'</span><span class="what">Booked</span></div>';}).join("")||'<div class="empty">No more bookings today.</div>';}
+    var box=el("list"),rows=slots.filter(function(x){return x.end>now;});
+    box.innerHTML=rows.length?rows.map(function(x){
+      return '<div class="slot'+(x.start<=now?' now':'')+'"><span class="time">'+hhmm(x.start)+'\u2013'+hhmm(x.end)+'</span><span class="what">'+esc(isWalk(x)?"Booked at this sign":(x.subject||"Booked"))+'</span></div>';}).join("")
+      :'<div class="empty">No more bookings today.</div>';
   }
 
   function book(){
@@ -181,7 +197,7 @@
     if(e-s<MIN_BOOK*60000){busyBooking=false;btn.disabled=false;el("note").textContent="Too close to the next booking.";load();return;}
     fetch(feedUrl("&book=1&start="+encodeURIComponent(iso(s))+"&end="+encodeURIComponent(iso(e))))
       .then(function(r){if(!r.ok)throw new Error("book "+r.status);return r.text();})
-      .then(function(){slots.push({start:s,end:e});slots.sort(function(a,b){return a.start-b.start;});
+      .then(function(){slots.push({start:s,end:e,subject:"Walk-up use (door sign)"});slots.sort(function(a,b){return a.start-b.start;});
         el("note").textContent="Booked until "+hhmm(e);busyBooking=false;render();
         setTimeout(load,15000);setTimeout(function(){el("note").textContent="";},60000);})
       .catch(function(){busyBooking=false;el("note").textContent="Could not book. Please try again or use Outlook.";render();});
@@ -193,7 +209,7 @@
     el("wrap").classList.remove("hidden");
     el("roomname").textContent=room.name;el("building").textContent=room.building;
     el("bookbtn").addEventListener("click",book);
-    load();setInterval(poll,POLL_MIN*60000);setInterval(render,15000);
+    load();setInterval(poll,POLL_MIN*60000);setInterval(render,15000);setInterval(updateTimer,1000);
   }
 
   setInterval(tick,1000);tick();

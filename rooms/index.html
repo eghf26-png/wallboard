@@ -164,7 +164,7 @@
     var st=el("status"),big=el("statusbig"),sub=el("statussub"),btn=el("bookbtn"),meet=el("statusmeet"),tm=el("timer"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
     curSession=null;tm.classList.add("hidden");meet.classList.add("hidden");
     if(current&&isWalk(current)){
-      curSession=current;st.className="status session";big.textContent="Your session";
+      curSession=current;st.className="status session";big.textContent="Current session";
       sub.textContent="Booked here until "+hhmm(current.end);tm.classList.remove("hidden");updateTimer();btn.classList.add("hidden");
     } else if(current){
       st.className="status busy";big.textContent="In use";sub.textContent="Until "+hhmm(current.end);

@@ -10,62 +10,63 @@
 <style>
   :root{
     --s:1;
-    --navy:#292666;--navy-raised:#37337d;--blue:#0077ae;--sky:#6cc0e8;--sky-pale:#b9dcee;
-    --mist:#e3f0f8;--white:#ffffff;--border:#5a56a0;
-    --free:#2f9e63;--free-deep:#247a4d;--busy:#c0453b;--busy-deep:#9c352d;--soon:#d89b3a;
+    --navy:#292666;--blue:#0077ae;--sky:#6cc0e8;--sky-pale:#b9dcee;--white:#ffffff;--border:#5a56a0;
+    --free:#2f9e63;--free-deep:#247a4d;--busy:#c0453b;
     --font:"Jost","Segoe UI",Arial,sans-serif;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{margin:0;background:var(--navy);color:var(--white);font-family:var(--font);overflow:hidden}
-  .wrap{display:flex;flex-direction:column;height:100vh;padding:calc(30px*var(--s)) calc(34px*var(--s)) calc(24px*var(--s))}
+  .wrap{display:flex;flex-direction:column;height:100vh;padding:calc(26px*var(--s)) calc(34px*var(--s)) calc(20px*var(--s))}
   header{display:flex;align-items:center;justify-content:space-between}
-  header .logo{height:calc(40px*var(--s));width:auto;display:block}
-  header .clock{font-size:calc(34px*var(--s));font-weight:600;line-height:1}
-  .roomname{font-size:calc(58px*var(--s));font-weight:600;line-height:1.05;margin:calc(26px*var(--s)) 0 calc(4px*var(--s))}
+  header .logo{height:calc(70px*var(--s));width:auto;display:block}
+  header .clock{font-size:calc(84px*var(--s));font-weight:600;line-height:1;letter-spacing:.01em}
+  .roomname{font-size:calc(58px*var(--s));font-weight:600;line-height:1.05;margin:calc(18px*var(--s)) 0 calc(2px*var(--s))}
   .building{font-size:calc(17px*var(--s));font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--sky-pale)}
 
-  .status{border-radius:calc(14px*var(--s));margin:calc(26px*var(--s)) 0;padding:calc(34px*var(--s)) calc(34px*var(--s));
-    background:var(--free);box-shadow:none}
+  .status{border-radius:calc(14px*var(--s));margin:calc(20px*var(--s)) 0;padding:calc(28px*var(--s)) calc(34px*var(--s));background:var(--free)}
   .status.busy{background:var(--busy)}
-  .status.session{background:var(--blue)}
-  .timer{font-size:calc(54px*var(--s));font-weight:600;margin-top:calc(12px*var(--s));letter-spacing:.02em}
-  .meet{font-size:calc(24px*var(--s));font-weight:500;margin-top:calc(14px*var(--s));padding-top:calc(14px*var(--s));border-top:1px solid rgba(255,255,255,.35)}
   .status .big{font-size:calc(66px*var(--s));font-weight:700;line-height:1;letter-spacing:.01em}
-  .status .sub{font-size:calc(30px*var(--s));font-weight:400;margin-top:calc(12px*var(--s));color:rgba(255,255,255,.95)}
-  .status .meet{font-size:calc(24px*var(--s));font-weight:500;margin-top:calc(14px*var(--s));
-    padding-top:calc(14px*var(--s));border-top:1px solid rgba(255,255,255,.35)}
+  .status .sub{font-size:calc(30px*var(--s));font-weight:400;margin-top:calc(10px*var(--s));color:rgba(255,255,255,.95)}
+  .timer{font-size:calc(64px*var(--s));font-weight:600;margin-top:calc(10px*var(--s));letter-spacing:.02em}
+  .meet{font-size:calc(26px*var(--s));font-weight:500;margin-top:calc(14px*var(--s));padding-top:calc(14px*var(--s));border-top:1px solid rgba(255,255,255,.35)}
+  .bookh{font-size:calc(20px*var(--s));font-weight:500;letter-spacing:.06em;text-transform:uppercase;margin-top:calc(22px*var(--s));color:rgba(255,255,255,.95)}
+  .opts{display:flex;flex-wrap:wrap;margin:calc(10px*var(--s)) calc(-6px*var(--s)) 0}
+  .opt{flex:1 1 calc(150px*var(--s));margin:calc(6px*var(--s));font-family:inherit;font-size:calc(30px*var(--s));font-weight:700;
+    color:var(--free-deep);background:var(--white);border:none;border-radius:calc(10px*var(--s));padding:calc(20px*var(--s)) calc(8px*var(--s));cursor:pointer}
+  .note{font-size:calc(20px*var(--s));margin-top:calc(10px*var(--s));color:rgba(255,255,255,.95);min-height:calc(24px*var(--s))}
 
-  .today-h{font-size:calc(16px*var(--s));font-weight:500;letter-spacing:.08em;text-transform:uppercase;
-    color:var(--sky-pale);margin-bottom:calc(8px*var(--s))}
-  .list{flex:1;min-height:0;overflow-y:auto}
-  .list::-webkit-scrollbar{width:8px}.list::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px}
-  .slot{display:flex;align-items:baseline;padding:calc(13px*var(--s)) 0;border-bottom:1px solid var(--border)}
+  .list{flex:1;min-height:0;overflow:hidden}
+  .dayh{font-size:calc(18px*var(--s));font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sky-pale);margin:calc(14px*var(--s)) 0 calc(4px*var(--s))}
+  .slot{display:flex;align-items:baseline;padding:calc(9px*var(--s)) 0;border-bottom:1px solid var(--border)}
   .slot .time{flex:0 0 auto;width:calc(150px*var(--s));margin-right:calc(18px*var(--s));font-size:calc(22px*var(--s));font-weight:500;color:var(--sky)}
   .slot .what{font-size:calc(22px*var(--s));color:var(--white)}
-  .slot.past{opacity:.45}
   .slot.now .time{color:var(--white)}
-  .empty{color:var(--sky-pale);font-size:calc(22px*var(--s));padding:calc(16px*var(--s)) 0}
+  .none{color:var(--sky-pale);opacity:.7;font-size:calc(19px*var(--s));padding:calc(6px*var(--s)) 0}
+  footer{display:flex;justify-content:space-between;align-items:center;margin-top:calc(8px*var(--s));color:var(--sky-pale);font-size:calc(15px*var(--s))}
 
-  footer{display:flex;justify-content:space-between;align-items:center;margin-top:calc(14px*var(--s));
-    color:var(--sky-pale);font-size:calc(15px*var(--s))}
-  .msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
-    text-align:center;padding:40px;background:var(--navy)}
-  .msg img{height:60px}.msg p{color:var(--sky-pale);max-width:560px;font-size:20px}
-  .btn{font-family:inherit;font-size:20px;font-weight:600;color:var(--white);background:var(--blue);
-    border:none;border-radius:4px;padding:16px 34px;cursor:pointer}
-  .msg img,.msg p{margin:calc(10px*var(--s)) 0}
-  .book{display:block;width:100%;margin-top:calc(22px*var(--s));font-family:inherit;font-size:calc(34px*var(--s));font-weight:700;
-    color:var(--free-deep);background:var(--white);border:none;border-radius:calc(10px*var(--s));padding:calc(22px*var(--s)) 0;cursor:pointer}
-  .book:disabled{opacity:.6}
-  .note{font-size:calc(18px*var(--s));margin-top:calc(10px*var(--s));color:rgba(255,255,255,.9);min-height:calc(22px*var(--s))}
+  .shade{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(20,18,60,.88)}
+  .form{position:fixed;top:calc(40px*var(--s));left:calc(34px*var(--s));right:calc(34px*var(--s));background:var(--white);color:var(--navy);
+    border-radius:calc(14px*var(--s));padding:calc(30px*var(--s))}
+  .form h2{margin:0 0 calc(6px*var(--s));font-size:calc(40px*var(--s));font-weight:700}
+  .form p{margin:0 0 calc(18px*var(--s));font-size:calc(24px*var(--s));color:#55527f}
+  .form label{display:block;font-size:calc(20px*var(--s));font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:calc(14px*var(--s)) 0 calc(6px*var(--s))}
+  .form input{width:100%;font-family:inherit;font-size:calc(32px*var(--s));padding:calc(14px*var(--s));border:2px solid #b9b7d6;border-radius:calc(8px*var(--s));color:var(--navy)}
+  .form .row{display:flex;margin-top:calc(24px*var(--s))}
+  .form .row button{flex:1;font-family:inherit;font-size:calc(30px*var(--s));font-weight:700;border:none;border-radius:calc(10px*var(--s));padding:calc(20px*var(--s)) 0;cursor:pointer}
+  .form .go{background:var(--free);color:var(--white);margin-left:calc(8px*var(--s))}
+  .form .no{background:#e3e2f1;color:var(--navy);margin-right:calc(8px*var(--s))}
+  .form .err{color:var(--busy);font-size:calc(22px*var(--s));min-height:calc(26px*var(--s));margin-top:calc(10px*var(--s))}
+
+  .msg{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px;background:var(--navy)}
+  .msg img{height:90px;margin:10px 0}.msg p{color:var(--sky-pale);max-width:560px;font-size:20px;margin:10px 0}
   .hidden{display:none!important}
 </style>
 </head>
 <body>
   <div class="wrap hidden" id="wrap">
     <header>
-      <img class="logo" src="solent-white.svg" alt="Solent Airport">
+      <img class="logo" src="solent-white.png" alt="Solent Airport">
       <div class="clock" id="clock">--:--</div>
     </header>
     <div class="roomname" id="roomname">Room</div>
@@ -76,18 +77,33 @@
       <div class="sub" id="statussub"></div>
       <div class="timer hidden" id="timer"></div>
       <div class="meet hidden" id="statusmeet"></div>
-      <button class="book hidden" id="bookbtn">Book for 1 hour now</button>
+      <div class="hidden" id="bookbox">
+        <div class="bookh">Book now</div>
+        <div class="opts" id="opts"></div>
+      </div>
       <div class="note" id="note"></div>
     </div>
 
-    <div class="today-h">Coming up</div>
-    <div class="list" id="list"><div class="empty">Loading...</div></div>
-
+    <div class="list" id="list"><div class="none">Loading...</div></div>
     <footer><span id="foot-date"></span><span id="foot-upd"></span></footer>
   </div>
 
+  <div class="hidden" id="formwrap">
+    <div class="shade"></div>
+    <div class="form">
+      <h2 id="f-title">Book the room</h2>
+      <p id="f-sub"></p>
+      <label for="f-name">Your name</label>
+      <input id="f-name" type="text" maxlength="40" autocomplete="off">
+      <label for="f-about">What is the meeting about</label>
+      <input id="f-about" type="text" maxlength="60" autocomplete="off">
+      <div class="err" id="f-err"></div>
+      <div class="row"><button class="no" id="f-cancel">Cancel</button><button class="go" id="f-go">Book</button></div>
+    </div>
+  </div>
+
   <div class="msg hidden" id="noroom">
-    <img src="solent-white.svg" alt="Solent Airport">
+    <img src="solent-white.png" alt="Solent Airport">
     <p id="nr-msg">This screen has not been told which room it is yet.</p>
   </div>
 
@@ -97,9 +113,12 @@
   "use strict";
   var CFG = window.ROOM_CONFIG || {};
   var KEYS = {feed:"rm_feed", k:"rm_k"};
-  var POLL_MIN = 30;          // minutes between asking the booking system (saves Make credits)
+  var POLL_MIN = 30;                 // minutes between asking the booking system (saves Make credits)
   var OPEN_FROM = 8, OPEN_TO = 20;   // UK hours the sign is live
-  var MIN_BOOK = 10;          // shortest booking offered, minutes
+  var MIN_BOOK = 10;                 // shortest booking offered, minutes
+  var DURATIONS = [30,60,120,180];   // booking choices, limited by the gap to the next booking
+  var FILL_MAX = 240;                // offer "until the next booking" when the gap is no more than this (minutes)
+  var DAYS = 5;                      // days shown in the list
 
   function el(id){return document.getElementById(id);}
   function pad(n){return (n<10?"0":"")+n;}
@@ -109,12 +128,14 @@
 
   var fmtHM=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
   var fmtH=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"numeric",hour12:false});
+  var fmtKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"});
   function hhmm(d){return fmtHM.format(d).replace("24:","00:");}
   function ukHour(d){return parseInt(fmtH.format(d),10)%24;}
+  function dayKey(d){return fmtKey.format(d);}
   function parseUTC(s){var m=String(s).split(/[-T:\.]/);return new Date(Date.UTC(+m[0],+m[1]-1,+m[2],+m[3]||0,+m[4]||0,+m[5]||0));}
   function iso(d){return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+":00";}
+  function clean(s,n){return String(s||"").replace(/["\\<>\u0000-\u001f]/g,"").replace(/\s+/g," ").trim().slice(0,n);}
 
-  // which room, and the feed (kept out of the public repo: passed in the Fully start URL, then remembered)
   var qs=new URLSearchParams(window.location.search);
   var slug=qs.get("room")||"";
   var room=(CFG.rooms||{})[slug]||null;
@@ -122,7 +143,7 @@
   if(qs.get("k")){store(KEYS.k,qs.get("k"));}
   var FEED=read(KEYS.feed)||"", KEY=read(KEYS.k)||"";
 
-  var slots=[], haveData=false, busyBooking=false;
+  var slots=[], haveData=false, busyBooking=false, curNow=null, pending=null, formTimer=null;
 
   function tick(){var d=new Date();el("clock").textContent=hhmm(d);
     el("foot-date").textContent=d.toLocaleDateString("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long",year:"numeric"});}
@@ -135,7 +156,6 @@
       .sort(function(a,b){return a.start-b.start;});
     haveData=true;
   }
-
   function load(){
     if(!FEED||!KEY){return;}
     fetch(feedUrl("&t="+Date.now()))
@@ -144,15 +164,20 @@
       .catch(function(){el("foot-upd").textContent="Cannot reach the booking system";});
   }
 
-  var curSession=null;
-  function isWalk(sl){return /^walk-up use/i.test(sl.subject||"");}
-  function fmtLeft(ms){if(ms<0)ms=0;var t=Math.floor(ms/1000),m=Math.floor(t/60),x=t%60;return pad(m)+":"+pad(x);}
+  // walk-up bookings are made at the sign: subject "Walk-up: <about> (<name>)"
+  function isWalk(sl){return /^walk-up/i.test(sl.subject||"");}
+  function walkParts(sl){var m=/^walk-up:\s*(.*?)\s*\((.*)\)\s*$/i.exec(sl.subject||"");return m?{about:m[1],name:m[2]}:{about:(sl.subject||"").replace(/^walk-up( use)?:?\s*/i,""),name:""};}
+  function walkText(sl){var p=walkParts(sl);var t=p.about||"Meeting";return p.name?(t+" ("+p.name+")"):t;}
+
+  function fmtLeft(ms){if(ms<0)ms=0;var t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor((t%3600)/60),x=t%60;
+    return (h>0?h+":"+pad(m):pad(m))+":"+pad(x)+" left";}
   function updateTimer(){
-    if(!curSession){return;}
-    var left=curSession.end-new Date();
-    el("timer").textContent=fmtLeft(left)+" left";
-    if(left<=0){curSession=null;render();}
+    if(!curNow){return;}
+    var left=curNow.end-new Date();
+    el("timer").textContent=fmtLeft(left);
+    if(left<=0){curNow=null;render();}
   }
+
   function render(){
     if(!haveData){return;}
     var now=new Date(),current=null,next=null,i;
@@ -161,46 +186,74 @@
       if(sl.start<=now){ if(!current||sl.end>current.end){current=sl;} }
       else if(!next){next=sl;}
     }
-    var st=el("status"),big=el("statusbig"),sub=el("statussub"),btn=el("bookbtn"),meet=el("statusmeet"),tm=el("timer"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
-    curSession=null;tm.classList.add("hidden");meet.classList.add("hidden");
-    if(current&&isWalk(current)){
-      curSession=current;st.className="status session";big.textContent="Current session";
-      sub.textContent="Booked here until "+hhmm(current.end);tm.classList.remove("hidden");updateTimer();btn.classList.add("hidden");
-    } else if(current){
-      st.className="status busy";big.textContent="In use";sub.textContent="Until "+hhmm(current.end);
-      if(current.subject){meet.textContent=current.subject;meet.classList.remove("hidden");}
-      btn.classList.add("hidden");
+    var st=el("status"),big=el("statusbig"),sub=el("statussub"),meet=el("statusmeet"),tm=el("timer"),open=ukHour(now)>=OPEN_FROM&&ukHour(now)<OPEN_TO;
+    curNow=null;tm.classList.add("hidden");meet.classList.add("hidden");el("bookbox").classList.add("hidden");
+    if(current){
+      st.className="status busy";curNow=current;
+      sub.textContent="Until "+hhmm(current.end);tm.classList.remove("hidden");updateTimer();
+      if(isWalk(current)){big.textContent="Current session";meet.textContent=walkText(current);meet.classList.remove("hidden");}
+      else{big.textContent="In use";if(current.subject){meet.textContent=current.subject;meet.classList.remove("hidden");}}
     } else {
       st.className="status";big.textContent="Available";
-      sub.textContent=next?("Free until "+hhmm(next.start)):"Free for the rest of the day";
+      sub.textContent=(next&&dayKey(next.start)===dayKey(now))?("Free until "+hhmm(next.start)):"Free for the rest of the day";
       var base=new Date(Math.floor(now.getTime()/60000)*60000);
-      var mins=next?Math.floor((next.start-base)/60000):60;
-      if(mins>60){mins=60;}
-      if(open&&mins>=MIN_BOOK&&!busyBooking){
-        var endAt=new Date(base.getTime()+mins*60000);
-        btn.textContent=(mins===60)?"Book for 1 hour now":"Book now until "+hhmm(endAt);
-        btn.setAttribute("data-end",String(endAt.getTime()));
-        btn.classList.remove("hidden");btn.disabled=false;
-      } else {btn.classList.add("hidden");}
+      var gap=next?Math.floor((next.start-base)/60000):Infinity;
+      if(open&&gap>=MIN_BOOK&&!busyBooking){
+        var opts=[],k;
+        for(k=0;k<DURATIONS.length;k++){if(DURATIONS[k]<=gap){opts.push({mins:DURATIONS[k],label:DURATIONS[k]<60?DURATIONS[k]+" min":(DURATIONS[k]/60===1?"1 hour":(DURATIONS[k]/60)+" hours")});}}
+        if(gap!==Infinity&&gap<=FILL_MAX&&DURATIONS.indexOf(gap)<0){opts.push({mins:gap,label:"Until "+hhmm(next.start)});}
+        el("opts").innerHTML=opts.map(function(o){return '<button class="opt" data-m="'+o.mins+'">'+esc(o.label)+'</button>';}).join("");
+        if(opts.length){el("bookbox").classList.remove("hidden");}
+      }
     }
-    var box=el("list"),rows=slots.filter(function(x){return x.end>now;});
-    box.innerHTML=rows.length?rows.map(function(x){
-      return '<div class="slot'+(x.start<=now?' now':'')+'"><span class="time">'+hhmm(x.start)+'\u2013'+hhmm(x.end)+'</span><span class="what">'+esc(isWalk(x)?"Booked manually":(x.subject||"Booked"))+'</span></div>';}).join("")
-      :'<div class="empty">No more bookings today.</div>';
+    renderList(now);
   }
 
-  function book(){
-    var btn=el("bookbtn"),endMs=parseInt(btn.getAttribute("data-end")||"0",10);
-    if(!endMs||busyBooking){return;}
-    busyBooking=true;btn.disabled=true;el("note").textContent="Booking...";
-    var s=new Date();s.setSeconds(0,0);var e=new Date(endMs);
-    if(e-s<MIN_BOOK*60000){busyBooking=false;btn.disabled=false;el("note").textContent="Too close to the next booking.";load();return;}
-    fetch(feedUrl("&book=1&start="+encodeURIComponent(iso(s))+"&end="+encodeURIComponent(iso(e))))
+  function renderList(now){
+    var out=[],d,day=0,k;
+    for(d=0;d<DAYS;d++){
+      var date=new Date(now.getTime()+d*86400000),key=dayKey(date);
+      var label=d===0?"Today":(d===1?"Tomorrow":date.toLocaleDateString("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"}));
+      var rows=slots.filter(function(s){return s.end>now&&dayKey(s.start)===key||(d===0&&s.end>now&&s.start<=now&&dayKey(s.start)!==key);});
+      out.push('<div class="dayh">'+esc(label)+'</div>');
+      if(!rows.length){out.push('<div class="none">Nothing booked</div>');}
+      else{out.push(rows.map(function(x){
+        var what=isWalk(x)?("Booked manually: "+walkText(x)):(x.subject||"Booked");
+        return '<div class="slot'+(x.start<=now?' now':'')+'"><span class="time">'+hhmm(x.start)+'\u2013'+hhmm(x.end)+'</span><span class="what">'+esc(what)+'</span></div>';}).join(""));}
+    }
+    el("list").innerHTML=out.join("");
+  }
+
+  // ---------- booking form ----------
+  function closeForm(){el("formwrap").classList.add("hidden");pending=null;if(formTimer){clearTimeout(formTimer);formTimer=null;}
+    try{document.activeElement&&document.activeElement.blur();}catch(e){}}
+  function openForm(mins){
+    var now=new Date(),s=new Date(Math.floor(now.getTime()/60000)*60000),e=new Date(s.getTime()+mins*60000);
+    pending={mins:mins};
+    el("f-title").textContent="Book until "+hhmm(e);
+    el("f-sub").textContent="Starts now. "+mins+" minutes.";
+    el("f-err").textContent="";
+    el("formwrap").classList.remove("hidden");
+    if(formTimer){clearTimeout(formTimer);}
+    formTimer=setTimeout(closeForm,90000);
+    setTimeout(function(){try{el("f-name").focus();}catch(e){}},150);
+  }
+  function submit(){
+    if(!pending||busyBooking){return;}
+    var name=clean(el("f-name").value,40),about=clean(el("f-about").value,60);
+    if(!name||!about){el("f-err").textContent="Please fill in both boxes.";return;}
+    var now=new Date(),s=new Date(Math.floor(now.getTime()/60000)*60000),e=new Date(s.getTime()+pending.mins*60000),i;
+    for(i=0;i<slots.length;i++){if(slots[i].start>s&&slots[i].start<e){e=slots[i].start;break;}}
+    for(i=0;i<slots.length;i++){if(slots[i].start<=s&&slots[i].end>s){el("f-err").textContent="The room has just been booked.";load();return;}}
+    if(e-s<MIN_BOOK*60000){el("f-err").textContent="Too close to the next booking.";return;}
+    var subject="Walk-up: "+about+" ("+name+")";
+    busyBooking=true;el("f-go").disabled=true;
+    fetch(feedUrl("&book=1&start="+encodeURIComponent(iso(s))+"&end="+encodeURIComponent(iso(e))+"&subject="+encodeURIComponent(subject)))
       .then(function(r){if(!r.ok)throw new Error("book "+r.status);return r.text();})
-      .then(function(){slots.push({start:s,end:e,subject:"Walk-up use (door sign)"});slots.sort(function(a,b){return a.start-b.start;});
-        el("note").textContent="Booked until "+hhmm(e);busyBooking=false;render();
-        setTimeout(load,15000);setTimeout(function(){el("note").textContent="";},60000);})
-      .catch(function(){busyBooking=false;el("note").textContent="Could not book. Please try again or use Outlook.";render();});
+      .then(function(){slots.push({start:s,end:e,subject:subject});slots.sort(function(a,b){return a.start-b.start;});
+        busyBooking=false;el("f-go").disabled=false;el("f-name").value="";el("f-about").value="";closeForm();render();
+        el("note").textContent="Booked until "+hhmm(e);setTimeout(load,15000);setTimeout(function(){el("note").textContent="";},60000);})
+      .catch(function(){busyBooking=false;el("f-go").disabled=false;el("f-err").textContent="Could not book. Please try again or use Outlook.";});
   }
 
   function poll(){var h=ukHour(new Date());if(h>=OPEN_FROM&&h<OPEN_TO){load();}}
@@ -208,7 +261,9 @@
   function start(){
     el("wrap").classList.remove("hidden");
     el("roomname").textContent=room.name;el("building").textContent=room.building;
-    el("bookbtn").addEventListener("click",book);
+    el("opts").addEventListener("click",function(ev){var t=ev.target;if(t&&t.getAttribute&&t.getAttribute("data-m")){openForm(parseInt(t.getAttribute("data-m"),10));}});
+    el("f-cancel").addEventListener("click",closeForm);
+    el("f-go").addEventListener("click",submit);
     load();setInterval(poll,POLL_MIN*60000);setInterval(render,15000);setInterval(updateTimer,1000);
   }
 

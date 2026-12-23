@@ -185,7 +185,7 @@
     }
     var box=el("list"),rows=slots.filter(function(x){return x.end>now;});
     box.innerHTML=rows.length?rows.map(function(x){
-      return '<div class="slot'+(x.start<=now?' now':'')+'"><span class="time">'+hhmm(x.start)+'\u2013'+hhmm(x.end)+'</span><span class="what">'+esc(isWalk(x)?"Booked at this sign":(x.subject||"Booked"))+'</span></div>';}).join("")
+      return '<div class="slot'+(x.start<=now?' now':'')+'"><span class="time">'+hhmm(x.start)+'\u2013'+hhmm(x.end)+'</span><span class="what">'+esc(isWalk(x)?"Booked manually":(x.subject||"Booked"))+'</span></div>';}).join("")
       :'<div class="empty">No more bookings today.</div>';
   }
 

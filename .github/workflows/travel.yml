@@ -4,6 +4,8 @@ on:
   schedule:            # UTC. One hour more than needed, so that it is right in GMT and in BST; the script skips the wrong one.
     - cron: "28 5,6,7 * * *"
     - cron: "28 16,17 * * *"
+    - cron: "50 7,8,9,10 * * *"     # spares: GitHub often starts or drops scheduled jobs; a late run still fills the missed slot
+    - cron: "50 18,19,20 * * *"
 permissions:
   contents: write
 concurrency:

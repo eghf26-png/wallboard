@@ -10,7 +10,7 @@ import datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.req
 from zoneinfo import ZoneInfo
 
 SLOTS = [(7, 0), (7, 30), (8, 0), (18, 0)]
-EARLY, LATE = 65 * 60, 20 * 60          # seconds: how far ahead to wait, how late still counts
+EARLY, LATE = 65 * 60, 5 * 3600         # seconds: how far ahead to wait, how late still counts (GitHub can start a scheduled job hours late)
 PLACES = ["Solent Airport, Daedalus Drive, Lee-on-the-Solent PO13 9FZ, UK",
           "The Goodwood Hotel, Chichester PO18 0QB, UK",
           "Old Buckenham Aerodrome, Norfolk NR17 1PU, UK"]
@@ -70,10 +70,12 @@ def main():
         print("Nothing due.")
     failed = False
     for t in todo:
+        if last >= t * 1000:            # an earlier fetch in this run already covers this slot (a late start)
+            continue
         time.sleep(max(0, t + 2 - time.time()))
         for attempt in range(3):
             try:
-                save(fetch(key)); push(); print("Saved"); break
+                save(fetch(key)); push(); last = int(time.time() * 1000); print("Saved"); break
             except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:   # the key is in no message
                 print("Try %d: %s" % (attempt + 1, e)); time.sleep(60)
         else:
